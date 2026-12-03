@@ -11,6 +11,7 @@ from reflection_method.core import (
     spline_variance,
     combine,
     find_x0,
+    refine_x0_minimum,
     bootstrap_x0,
     find_minimum,
 )
@@ -299,8 +300,6 @@ class TestFindMinimum:
 class TestRefineX0Minimum:
     def test_fitted_window_bounds_constrain_search(self):
         """The refinement must not leave the interval it fitted."""
-        from reflection_method.core import refine_x0_minimum
-
         x0_grid = np.linspace(0, 10, 11)
         sigma2 = np.full(x0_grid.size, 10.0)
         # Sparse, asymmetric curve inside the fitted window (x = 3..7): the
@@ -324,6 +323,56 @@ class TestRefineX0Minimum:
         best = float(roots[np.argmin(np.polyval(coeffs, roots))]) + 5.0
         assert best > fit_hi + 2.0
         assert np.polyval(coeffs, best - 5.0) < np.polyval(coeffs, x0_opt - 5.0)
+
+    def test_fewer_than_three_points_returns_grid_minimum(self):
+        grid = np.linspace(0, 10, 11)
+        sigma2 = np.array([5., 4., 3., 4., 5., 6., 7., 8., 9., 10., 11.])
+
+        x0_opt, poly, fit_lo, fit_hi = refine_x0_minimum(grid, sigma2, parabola_window=0.05)
+
+        assert x0_opt == 2.0
+        assert (fit_lo, fit_hi) == (2.0, 2.0)
+        assert np.allclose(poly(grid), np.median(sigma2))
+
+    def test_three_points_use_parabola_vertex(self):
+        grid = np.linspace(0, 10, 11)
+        sigma2 = (grid - 4.0) ** 2 + 1.0
+
+        x0_opt, poly, fit_lo, fit_hi = refine_x0_minimum(grid, sigma2, parabola_window=0.15)
+
+        assert x0_opt == pytest.approx(4.0)
+        assert poly.order == 2
+        assert (fit_lo, fit_hi) == (3.0, 5.0)
+
+    def test_five_points_use_quartic_derivative_root(self):
+        grid = np.linspace(0, 10, 11)
+        sigma2 = (grid - 4.0) ** 4 + 1.0
+
+        x0_opt, poly, fit_lo, fit_hi = refine_x0_minimum(grid, sigma2, parabola_window=0.3)
+
+        assert x0_opt == pytest.approx(4.0, abs=1e-3)
+        assert poly.order == 4
+        assert (fit_lo, fit_hi) == (1.0, 7.0)
+
+    def test_flat_curve_falls_back_to_grid_minimum(self):
+        grid = np.linspace(0, 10, 11)
+        sigma2 = np.full(grid.size, 2.5)
+
+        x0_opt, poly, fit_lo, fit_hi = refine_x0_minimum(grid, sigma2, parabola_window=0.3)
+
+        assert x0_opt == grid[0]
+        assert (fit_lo, fit_hi) == (0.0, 3.0)
+        assert np.allclose(poly(grid), 2.5)
+
+    def test_refinement_is_translation_invariant(self):
+        grid = np.linspace(0, 10, 11)
+        sigma2 = (grid - 4.0) ** 4 + 1.0
+        shifted = grid + 1000.0
+
+        base, _, _, _ = refine_x0_minimum(grid, sigma2, parabola_window=0.3)
+        moved, _, _, _ = refine_x0_minimum(shifted, sigma2, parabola_window=0.3)
+
+        assert moved - base == pytest.approx(1000.0, abs=1e-8)
 
 
 if __name__ == "__main__":

@@ -192,7 +192,7 @@ reflection-method data.csv \
 
 The CLI handles:
 - AAVSO extended format (comments, header in `#NAME,DATE-OBS,...` line)
-- Time formats: `iso` (DATE-OBS→minutes + UTC), `jd`, `hjd`, `mjd`, `phase`, `minutes`
+- Time formats: `iso` (DATE-OBS→minutes + UTC), `jd`
 - Magnitudes used directly on the logarithmic scale (the eclipse is a *maximum*
   of the magnitude light curve; the algorithm runs with `find_peak=True`)
 - Weights from `MAG_ERR`

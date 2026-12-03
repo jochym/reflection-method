@@ -187,7 +187,7 @@ def combine(
     >>> y = np.array([1, 2, 1])
     >>> x_all, y_all, _ = combine(x, y, x0=2.0)
     >>> print(x_all)
-    [1. 2. 3. 1. 2. 3.]  # Actually: [1, 3, 1, 3, ...] after sort
+    [1. 1. 2. 2. 3. 3.]
     """
     x_all = np.concatenate([x, 2 * x0 - x])
     y_all = np.concatenate([y, y])
@@ -303,7 +303,9 @@ def refine_x0_minimum(
             return x0_opt, _CenteredPoly1D(coeffs_c, x_center), window_lo, window_hi
     elif len(x_fit) >= 3:
         coeffs_c = np.polyfit(x_fit_c, y_fit, 2)
-        if coeffs_c[0] > 0:
+        # A flat curve can fit a tiny positive coefficient; its vertex is noise.
+        curve = np.polyval(coeffs_c, np.linspace(c_lo, c_hi, 5))
+        if coeffs_c[0] > 0 and np.ptp(curve) > 1e-12 * max(1.0, float(np.max(np.abs(y_fit)))):
             x0_opt_c = float(-coeffs_c[1] / (2 * coeffs_c[0]))
             x0_opt = x0_opt_c + x_center
             x0_opt = max(x0_grid[0], min(x0_grid[-1], x0_opt))

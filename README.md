@@ -180,14 +180,30 @@ Both stars' eclipses aligned to their detected minima:
 ### CLI
 
 ```bash
-# Install with CLI and plotting
-pip install "reflection-method[plot,cli]"
+# Install with CLI and plotting (from GitHub until PyPI release)
+pip install "git+https://github.com/jochym/reflection-method.git[plot,cli]"
 
-# Run on AAVSO CSV file
-reflection-method data.csv \
+# Run on the included V500 Peg test fixture (reproduces the plot in this README)
+reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \
     -x DATE-OBS -y MAG -w MAG_ERR \
     -t iso -k 10 -d 3 -n 200 -b 60 -s 42 \
-    -p output.png
+    -p v500_result.png
+```
+
+Or with YAML output (default, human-readable):
+
+```bash
+reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \
+    -x DATE-OBS -y MAG -w MAG_ERR \
+    -t iso -k 10 -d 3 -n 200 -b 60 -s 42
+```
+
+JSON output for scripting:
+
+```bash
+reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \
+    -x DATE-OBS -y MAG -w MAG_ERR \
+    -t iso -k 10 -d 3 -n 200 -b 60 -s 42 --format json
 ```
 
 **CLI Options:**

@@ -102,6 +102,10 @@ around the grid minimum*:
 - When at least **five** grid points fall in the window, a **quartic**
   polynomial is fitted (`numpy.polyfit`, degree 4). The σ₂ curve is not
   exactly parabolic near the minimum, so the higher order reduces bias.
+  The quartic is not required to have a positive leading coefficient;
+  instead the minimum is found by evaluating the polynomial at all
+  stationary points inside the window and at the window endpoints,
+  choosing the lowest value.
 - With fewer than five but at least three points, a **parabola** is fitted.
   With fewer than three, the grid minimum itself is used.
 - The minimum of the polynomial is located **analytically**: the roots of

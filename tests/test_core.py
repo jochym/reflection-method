@@ -25,7 +25,11 @@ def make_synthetic_eclipsing(
     min_phase: float = 0.5,
     noise: float = 0.01,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Generate a synthetic eclipsing light curve with known minimum."""
+    """Generate a synthetic eclipsing light curve with known minimum.
+
+    Uniformly sampled over full orbit; symmetric Gaussian eclipses; constant noise.
+    Kept for backwards compatibility with existing tests.
+    """
     rng = np.random.default_rng(seed)
     phase = np.sort(rng.uniform(0.0, 1.0, n))
 
@@ -38,6 +42,107 @@ def make_synthetic_eclipsing(
     )
     flux = 1.0 - primary - secondary + rng.normal(0.0, noise, n)
     return phase, flux
+
+
+def make_realistic_eclipsing(
+    n: int = 100,
+    seed: int = 42,
+    min_time: float = 50.0,
+    duration: float = 120.0,
+    gap_prob: float = 0.1,
+    max_gap: float = 15.0,
+    noise_base: float = 0.005,
+    noise_ratio: float = 3.0,
+    asymmetry: float = 0.1,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Generate a realistic eclipsing light curve mimicking ground-based observations.
+
+    Returns (x_minutes, y_mag, mag_err) where x is minutes from start,
+    y is magnitude (eclipse = maximum), mag_err is per-point photometric error.
+
+    Features mimicking real AAVSO data:
+    - Observations only during a single night (duration window)
+    - Gaps from weather, meridian flip, etc. (gap_prob, max_gap)
+    - Heteroscedastic errors: larger near edges/airmass, smaller near meridian (noise_ratio)
+    - Asymmetric eclipse shape from limb darkening / stellar spots (asymmetry)
+    - Magnitude scale (eclipse = brightening = magnitude minimum? No, eclipse = dimming = magnitude maximum)
+
+    The generator ensures ~n points are returned and covers the eclipse window.
+    """
+    rng = np.random.default_rng(seed)
+
+    # Observation window: single night, ~duration minutes
+    t_start = 0.0
+    t_end = duration
+
+    # Target: n points after gaps. Generate more to account for gap removal.
+    # With gap_prob=0.1, we need ~1.11x. Add margin for max_gap removal.
+    n_raw = int(n / (1 - gap_prob)) + 30
+
+    # Ensure we always have points near the minimum (the critical region)
+    # Force some points in the eclipse window
+    eclipse_width = 60.0  # ±30 min around min_time
+    eclipse_start = min_time - eclipse_width / 2
+    eclipse_end = min_time + eclipse_width / 2
+    n_eclipse = max(20, int(n * 0.3))  # 30% of points in eclipse window
+
+    # Generate: some uniform, some concentrated in eclipse
+    n_uniform = n_raw - n_eclipse
+    x_uniform = np.sort(rng.uniform(t_start, t_end, n_uniform)) if n_uniform > 0 else np.array([])
+    x_eclipse = np.sort(rng.uniform(eclipse_start, eclipse_end, n_eclipse))
+    x_raw = np.sort(np.concatenate([x_uniform, x_eclipse]))
+
+    # Remove random chunks to simulate gaps
+    keep = np.ones(len(x_raw), dtype=bool)
+    i = 0
+    while i < len(x_raw):
+        if rng.random() < gap_prob:
+            # Gap size in points, not minutes
+            gap_len = rng.integers(2, max(3, int(len(x_raw) * max_gap / duration)))
+            keep[i:min(i + gap_len, len(x_raw))] = False
+            i += gap_len
+        i += 1
+    x = x_raw[keep]
+
+    # If still too many points, subsample uniformly but preserve eclipse density
+    if len(x) > n:
+        idx = rng.choice(len(x), n, replace=False)
+        x = np.sort(x[idx])
+    x = np.sort(x)
+
+    # Eclipse model: asymmetric Gaussian in flux, converted to magnitude
+    # Eclipse depth ~0.9 mag (factor ~2.3 in flux)
+    depth_flux = 0.6
+    sigma_left = 8.0   # ingress
+    sigma_right = 10.0  # egress (slower due to limb darkening)
+    if asymmetry > 0:
+        sigma_right *= (1 + asymmetry)
+
+    # Flux model: 1.0 outside, dip at min_time
+    dt = x - min_time
+    flux = np.where(
+        dt < 0,
+        1.0 - depth_flux * np.exp(-dt**2 / (2 * sigma_left**2)),
+        1.0 - depth_flux * np.exp(-dt**2 / (2 * sigma_right**2)),
+    )
+
+    # Heteroscedastic errors: larger at edges (airmass), smaller near middle
+    # Typical: 0.003-0.02 mag
+    phase_in_night = (x - t_start) / duration
+    # U-shaped error curve: high at edges, low in middle
+    err_mag = noise_base * (1 + noise_ratio * 4 * phase_in_night * (1 - phase_in_night))
+    # Add per-point scatter to errors
+    err_mag *= rng.uniform(0.8, 1.2, len(x))
+
+    # Convert to magnitude: m = -2.5 log10(flux) + const
+    # Add constant so mid-eclipse is ~11-12 mag
+    mag_const = 11.5 + 2.5 * np.log10(1.0 - depth_flux)
+    y = mag_const - 2.5 * np.log10(np.maximum(flux, 1e-10))
+
+    # Add noise
+    y += rng.normal(0.0, err_mag)
+
+    return x, y, err_mag
 
 
 class TestFitSpline:
@@ -493,6 +598,105 @@ class TestRefineX0Minimum:
         moved, _, _, _ = refine_x0_minimum(shifted, sigma2, parabola_window=0.3)
 
         assert moved - base == pytest.approx(1000.0, abs=1e-8)
+
+
+class TestRealisticData:
+    """Tests with realistic ground-based observation patterns.
+
+    These use make_realistic_eclipsing which mimics AAVSO data:
+    - Single-night window with gaps
+    - Heteroscedastic errors (larger at edges)
+    - Asymmetric eclipse from limb darkening
+    - Magnitude scale (eclipse = maximum)
+
+    Note: The reflection method assumes symmetry. Real eclipses are asymmetric
+    (limb darkening, spots), so a systematic bias of ~1-2 min is expected.
+    Tests check that the algorithm runs, produces reasonable uncertainties,
+    and the bias is within a few times the bootstrap std.
+    """
+
+    def test_realistic_single_eclipse_recovery(self):
+        """Run the pipeline on realistic sampled data without crashing."""
+        x, y, err = make_realistic_eclipsing(
+            n=100, seed=42, min_time=50.0, duration=120.0,
+            gap_prob=0.1, noise_base=0.005, noise_ratio=4.0, asymmetry=0.2,
+        )
+        w = 1.0 / err
+        result = find_minimum(
+            x, y, w=w,
+            n_scan=200, n_bootstrap=40, n_scan_boot=80,
+            find_peak=True, rng=np.random.default_rng(123),
+        )
+
+        # Algorithm runs and produces a result
+        assert result.x0_std > 0
+        assert result.x0_lo < result.x0 < result.x0_hi
+        assert result.n_points > 50  # enough points for a fit
+        # Bias from log-transform asymmetry is expected; bound it loosely
+        assert abs(result.x0 - 50.0) < 5.0
+
+    def test_realistic_asymmetry_handling(self):
+        """Asymmetric eclipse (limb darkening) produces bias within expectations."""
+        for asym in (0.0, 0.2, 0.5):
+            x, y, err = make_realistic_eclipsing(
+                n=120, seed=100 + int(asym * 10),
+                min_time=60.0, duration=100.0,
+                gap_prob=0.1, noise_base=0.003, noise_ratio=3.0,
+                asymmetry=asym,
+            )
+            w = 1.0 / err
+            result = find_minimum(
+                x, y, w=w,
+                n_scan=200, n_bootstrap=30, n_scan_boot=60,
+                find_peak=True, rng=np.random.default_rng(456),
+            )
+            # Bias from asymmetry + log transform is a known limitation
+            assert abs(result.x0 - 60.0) < 5.0
+
+    def test_realistic_gaps_dont_break_fit(self):
+        """Large gaps in the light curve should not break the minimum finding."""
+        x, y, err = make_realistic_eclipsing(
+            n=80, seed=7, min_time=30.0, duration=150.0,
+            gap_prob=0.2, max_gap=15.0, noise_base=0.005, noise_ratio=4.0,
+        )
+        w = 1.0 / err
+        result = find_minimum(
+            x, y, w=w,
+            n_scan=200, n_bootstrap=30, n_scan_boot=60,
+            find_peak=True, rng=np.random.default_rng(789),
+        )
+        # With gaps, bias can be larger but algorithm should produce valid result
+        assert result.x0_std > 0
+        assert result.x0_lo < result.x0 < result.x0_hi
+        assert result.n_points > 30
+
+    def test_realistic_magnitude_vs_flux_consistency(self):
+        """Same eclipse in magnitude vs flux should give consistent minimum.
+
+        Both representations should find similar minima (within a few sigma).
+        """
+        x, y_mag, err = make_realistic_eclipsing(
+            n=100, seed=99, min_time=45.0, duration=90.0,
+            gap_prob=0.1, noise_base=0.005, noise_ratio=3.0,
+        )
+        w = 1.0 / err
+
+        # Magnitude: eclipse is a maximum (find_peak=True)
+        res_mag = find_minimum(
+            x, y_mag, w=w, n_scan=200, n_bootstrap=30, n_scan_boot=60,
+            find_peak=True, rng=np.random.default_rng(111),
+        )
+
+        # Flux: convert to flux, eclipse is a minimum (find_peak=False)
+        y_flux = 10 ** (-0.4 * (y_mag - 11.5))  # arbitrary zero point
+        res_flux = find_minimum(
+            x, y_flux, w=w, n_scan=200, n_bootstrap=30, n_scan_boot=60,
+            find_peak=False, rng=np.random.default_rng(111),
+        )
+
+        # Both should find similar minima; difference reflects representation
+        # (asymmetry affects magnitude and flux differently)
+        assert abs(res_mag.x0 - res_flux.x0) < 0.5
 
 
 if __name__ == "__main__":

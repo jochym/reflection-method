@@ -226,22 +226,31 @@ reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \
 | `--plot` | `-p` | (none) | Save 4-panel plot to file |
 | `--plot-format` | `-F` | `png` | `png`, `pdf`, `svg` |
 
-**Output JSON includes:**
+**Output YAML (default) includes:**
 
-```json
-{
-  "x0": 94.86,
-  "x0_std": 0.17,
-  "x0_lo": 94.67,
-  "x0_hi": 94.96,
-  "sigma_min": 0.0152,
-  "n_points": 120,
-  "n_bootstrap": 60,
-  "utc_time": "2026-08-08T22:14:03Z",
-  "utc_uncertainty_s": 9.0,
-  "parameters": {...}
-}
+```yaml
+x0: 94.86194335135798
+x0_std: 0.17109769482858908
+x0_lo: 94.70813527584849
+x0_hi: 95.06582529422745
+sigma_min: 0.013983038037592096
+n_points: 120
+n_bootstrap: 60
+utc_time: '2026-08-08T22:14:03Z'
+utc_uncertainty_s: 10.265861689715345
+input_file: tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt
+time_format: iso
+parameters:
+  pts_per_knot: 10
+  degree: 3
+  n_scan: 200
+  x0_window: 0.1
+  parabola_window: 0.05
+  n_bootstrap: 60
+  n_scan_boot: 80
 ```
+
+Use `--format json` for JSON output (e.g., for scripting).
 
 The CLI handles:
 - AAVSO extended format (comments, header in `#NAME,DATE-OBS,...` line)

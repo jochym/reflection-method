@@ -292,7 +292,7 @@ def hist_panel(ax, errs, color, title, metrics, regime):
     ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
 
     ax.set_xlim(lo, hi)
-    ax.set_title(title + "; range = mean +/- 3 sigma; outliers removed")
+    ax.set_title(title + "\n(range = mean +/- 3 sigma; outliers removed)", fontsize=9)
     ax.set_xlabel("Error [min]"); ax.set_ylabel("Density"); ax.grid(alpha=0.3); ax.legend(fontsize=7)
 
 
@@ -331,9 +331,9 @@ def main():
     real_errs = np.array([r["err"] for r in real_kept], float)
 
     hist_panel(axes[0, 0], ideal_errs, "green",
-               "Error (x0_est - true) - uniform, constant noise, no gaps", ideal, "uniform")
+               "Error (x0_est - true)\nuniform, constant noise, no gaps", ideal, "uniform")
     hist_panel(axes[0, 1], real_errs, "orange",
-               "Error (x0_est - true) - non-uniform + per-point error + gaps", real, "realistic")
+               "Error (x0_est - true)\nnon-uniform + per-point error + gaps", real, "realistic")
 
     axes[1, 0].axis("off"); axes[1, 0].set_title("uniform / no-gap", fontsize=10)
     axes[1, 0].text(0.0, 1.0, metric_lines(ideal, "uniform/no-gap"), va="top", ha="left",

@@ -329,7 +329,10 @@ Optional:
 Releases are automated via GitHub Actions:
 
 1. Tag a release: `git tag v0.2.1 && git push origin v0.2.1`
-2. GitHub Actions builds the package and publishes to PyPI via trusted publishing
+2. GitHub Actions:
+   - Builds the package
+   - Publishes to PyPI via [trusted publishing](https://docs.pypi.org/trusted-publishers/) (no API tokens needed)
+   - Creates a GitHub Release with auto-generated changelog
 3. The release appears on [PyPI](https://pypi.org/project/reflection-method/) and [GitHub Releases](https://github.com/jochym/reflection-method/releases)
 
 The workflow uses [trusted publishing](https://docs.pypi.org/trusted-publishers/) - no API tokens needed.

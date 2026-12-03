@@ -153,7 +153,7 @@ The synthetic data mimics real AAVSO observations:
 - Asymmetric eclipse from limb darkening
 - Magnitude scale (eclipse = maximum)
 
-![Quickstart pipeline: light curve, σ₂ scan and bootstrap distribution](examples/plots/quickstart_pipeline.png)
+![Quickstart pipeline: light curve, σ₂ scan and bootstrap distribution](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/quickstart_pipeline.png)
 
 Regenerate the committed image with:
 
@@ -166,16 +166,16 @@ REFLECTION_WRITE_DOCS=1 python -m pytest tests/test_docs_examples.py
 Eclipse minimum of **V500 Peg** (2026-08-08, 120 points) — `x0 = 94.86 ± 0.17 min`
 from start, i.e. `2026-08-08T22:14:03Z`:
 
-![V500 Peg reflection-method diagnostics](examples/plots/V500_result.png)
+![V500 Peg reflection-method diagnostics](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/V500_result.png)
 
 Eclipse minimum of **V456 Cyg** (2026-07-29, 142 points) — `x0 = 54.69 ± 0.14 min`
 from start, i.e. `2026-07-29T21:57:23Z`:
 
-![V456 Cyg reflection-method diagnostics](examples/plots/V456_result.png)
+![V456 Cyg reflection-method diagnostics](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/V456_result.png)
 
 Both stars' eclipses aligned to their detected minima:
 
-![Comparison of V500 Peg and V456 Cyg minima](examples/plots/comparison.png)
+![Comparison of V500 Peg and V456 Cyg minima](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/comparison.png)
 
 ### CLI
 

@@ -44,6 +44,16 @@ MAX_GAP = 15.0
 NONUNIFORM_JITTER = 0.4  # fraction of mean spacing
 
 
+def sigma_cap(values, k=3.0):
+    """Upper limit = mean + k*std (robust view; outliers clipped, not removed from metrics)."""
+    v = np.asarray(values, float)
+    v = v[np.isfinite(v)]
+    if len(v) == 0:
+        return 1.0
+    sd = np.std(v, ddof=1) if len(v) > 1 else 0.0
+    return float(np.mean(v) + k * sd)
+
+
 def base_curve(x, min_time=MIN_TIME, depth=DEPTH, sigma=WIDTH, baseline=1.0):
     """Noiseless symmetric dip with known minimum."""
     return baseline - depth * np.exp(-0.5 * ((x - min_time) / sigma) ** 2)
@@ -145,45 +155,39 @@ def run_trials(sampler, n_trials=N_TRIALS, n_samples=N_SAMPLES, seed=12345):
 
 
 def main():
-    ideal_errs, _ideal_rv, ideal = run_trials(sample_ideal, seed=12345)
+    ideal_errs, ideal_rv, ideal = run_trials(sample_ideal, seed=12345)
     real_errs, real_rv, real = run_trials(sample_realistic, seed=12345)
 
-    fig, axes = plt.subplots(2, 2, figsize=(13, 10))
+    fig, axes = plt.subplots(2, 3, figsize=(17, 10))
     fig.suptitle("Reflection method - bootstrap calibration on realistic synthetic data",
                  fontsize=13)
 
     # (0,0) REAL error histogram, ideal sampling
     ax = axes[0, 0]
-    ax.hist(ideal_errs, bins=20, alpha=0.75, color="green", edgecolor="black", density=True)
+    mu = float(np.mean(ideal_errs)); sd = float(np.std(ideal_errs, ddof=1)) if len(ideal_errs) > 1 else 0.0
+    lo = mu - 3 * sd; hi = mu + 3 * sd
+    in_view = ideal_errs[(ideal_errs >= lo) & (ideal_errs <= hi)]
+    ax.hist(in_view, bins=20, alpha=0.75, color="green", edgecolor="black", density=True)
     ax.axvline(0, color="black", linestyle="--", alpha=0.7)
-    ax.axvline(np.mean(ideal_errs), color="red", linestyle="-", linewidth=2,
-               label=f"mean={np.mean(ideal_errs):.3g}")
-    ax.set_title("Error (x0_est - true) - uniform sampling, constant noise, no gaps")
+    ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
+    ax.set_xlim(lo, hi)
+    ax.set_title("Error (x0_est - true) - uniform, constant noise, no gaps; range = mean +/- 3 sigma")
     ax.set_xlabel("Error [min]"); ax.set_ylabel("Density"); ax.grid(alpha=0.3); ax.legend()
 
     # (0,1) REAL error histogram, realistic sampling
     ax = axes[0, 1]
-    ax.hist(real_errs, bins=20, alpha=0.75, color="orange", edgecolor="black", density=True)
+    mu = float(np.mean(real_errs)); sd = float(np.std(real_errs, ddof=1)) if len(real_errs) > 1 else 0.0
+    lo = mu - 3 * sd; hi = mu + 3 * sd
+    in_view = real_errs[(real_errs >= lo) & (real_errs <= hi)]
+    ax.hist(in_view, bins=20, alpha=0.75, color="orange", edgecolor="black", density=True)
     ax.axvline(0, color="black", linestyle="--", alpha=0.7)
-    ax.axvline(np.mean(real_errs), color="red", linestyle="-", linewidth=2,
-               label=f"mean={np.mean(real_errs):.3g}")
-    ax.set_title("Error (x0_est - true) - non-uniform + per-point error + gaps")
+    ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
+    ax.set_xlim(lo, hi)
+    ax.set_title("Error (x0_est - true) - non-uniform + per-point error + gaps; range = mean +/- 3 sigma")
     ax.set_xlabel("Error [min]"); ax.set_ylabel("Density"); ax.grid(alpha=0.3); ax.legend()
 
-    # (1,0) reported std vs actual error scatter (calibration)
-    ax = axes[1, 0]
-    if len(real_rv):
-        ax.scatter(real_rv[:, 0], real_rv[:, 1], s=18, alpha=0.6, color="steelblue",
-                   label="trials")
-        lim = max(real_rv.max(), 1e-9) * 1.1
-        ax.plot([0, lim], [0, lim], "k--", alpha=0.7, label="y = x (perfectly calibrated)")
-        ax.set_xlim(0, lim); ax.set_ylim(0, lim)
-    ax.set_title("Reported bootstrap std vs actual |error| (realistic)")
-    ax.set_xlabel("reported x0_std [min]"); ax.set_ylabel("|x0_est - true| [min]")
-    ax.grid(alpha=0.3); ax.legend()
-
-    # (1,1) measured metrics
-    ax = axes[1, 1]
+    # (0,2) measured metrics
+    ax = axes[0, 2]
     ax.axis("off")
     lines = ["Measured from real find_minimum outputs", ""]
     for name, m in [("uniform/no-gap", ideal), ("realistic", real)]:
@@ -198,6 +202,48 @@ def main():
     ax.text(0.02, 0.98, "\n".join(lines), va="top", ha="left",
             family="monospace", fontsize=9, transform=ax.transAxes)
     ax.set_title("Measured calibration metrics")
+
+    # calibration scatter: reported std vs actual |error|
+    def calibration(ax, rv, title, color, empirical):
+        if len(rv):
+            reported = rv[:, 0]
+            actual = rv[:, 1]
+            outlier = actual > 3 * reported  # actual error >> reported uncertainty
+            n_out = int(np.sum(outlier))
+            ax.scatter(reported[~outlier], actual[~outlier], s=18, alpha=0.6, color=color,
+                       label="trials")
+            if n_out:
+                ax.scatter(reported[outlier], actual[outlier], s=32, alpha=0.9,
+                           color="red", edgecolor="black", label=f"outliers ({n_out}): actual > 3x reported")
+            limx = max(sigma_cap(reported, 3.0), 1e-9)
+            limy = max(sigma_cap(actual, 3.0), 1e-9)
+            diag = min(limx, limy)
+            ax.plot([0, diag], [0, diag], "k--", alpha=0.7, label="y = x (calibrated)")
+            ax.set_xlim(0, limx); ax.set_ylim(0, limy)
+        ax.set_title(title)
+        ax.set_xlabel("reported x0_std [min]"); ax.set_ylabel("|x0_est - true| [min]")
+        ax.grid(alpha=0.3); ax.legend(fontsize=8)
+
+    # (1,0) calibration, ideal
+    calibration(axes[1, 0], ideal_rv, "Calibration - uniform, constant noise, no gaps",
+                "green", ideal["empirical_std"])
+    # (1,1) calibration, realistic
+    calibration(axes[1, 1], real_rv, "Calibration - non-uniform + per-point error + gaps",
+                "steelblue", real["empirical_std"])
+
+    # (1,2) note about outliers
+    ax = axes[1, 2]
+    ax.axis("off")
+    note = (
+        "Calibration scatter\n"
+        "y = x  =>  reported std matches actual scatter\n"
+        "below y=x => CIs too wide\n"
+        "above y=x => CIs too narrow (undercoverage)\n\n"
+        "Red points = outliers: actual |error| > 3x reported std\n"
+        "(honest failure modes; not removed from metrics).\n\n"
+        "Axes capped at mean + 3 sigma to keep the bulk readable."
+    )
+    ax.text(0.02, 0.98, note, va="top", ha="left", fontsize=9, transform=ax.transAxes)
 
     plt.tight_layout(rect=(0, 0, 1, 0.97))
 

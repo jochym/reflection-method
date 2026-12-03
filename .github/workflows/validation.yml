@@ -1,0 +1,66 @@
+name: Validation Benchmark
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'  # Weekly on Monday at 3 AM UTC
+  workflow_dispatch:  # Manual trigger
+
+permissions:
+  contents: read
+
+jobs:
+  validation:
+    name: Algorithm Validation Benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Needed for git history in changelog
+      
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[plot,cli]" pytest matplotlib
+      
+      - name: Run validation benchmark
+        run: |
+          python -m pytest tests/test_validation.py -v -s --tb=short
+      
+      - name: Generate validation summary plot
+        run: |
+          python tests/validation_summary.py
+      
+      - name: Upload validation plot
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-summary
+          path: examples/plots/validation_summary.png
+          retention-days: 30
+      
+      - name: Create validation issue on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: ['validation', 'benchmark']
+            });
+            
+            if (issues.length === 0) {
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: '⚠️ Validation benchmark failed',
+                body: `The weekly validation benchmark failed. Check the workflow run for details.\n\nRun: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+                labels: ['validation', 'benchmark', 'needs-triage']
+              });
+            }

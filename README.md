@@ -322,6 +322,32 @@ Optional:
 - matplotlib ≥ 3.7 (`[plot]` extra)
 - click ≥ 8.1 (`[cli]` extra)
 
+## Validation & Benchmarking
+
+The algorithm is continuously validated against realistic synthetic data via
+[`tests/test_validation.py`](tests/test_validation.py). This diagnostic test
+measures:
+
+- **CI coverage**: How often the true minimum falls within the reported 68% CI
+- **Calibration ratio**: Empirical error std vs reported bootstrap std
+- **Bias**: Systematic offset from true minimum across asymmetry levels
+
+Current results show the bootstrap CIs are conservative (undercovering at ~30%
+vs nominal 68%) with reported uncertainties ~2× too small. This is a known
+limitation of the residual bootstrap for this problem.
+
+Run the validation locally:
+
+```bash
+python -m pytest tests/test_validation.py -v -s
+python tests/validation_summary.py  # generates examples/plots/validation_summary.png
+```
+
+![Validation summary](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/validation_summary.png)
+
+A [scheduled workflow](.github/workflows/validation.yml) runs this benchmark
+weekly and uploads the summary plot as an artifact. It does not block releases.
+
 
 
 ## Release Process

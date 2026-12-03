@@ -133,6 +133,8 @@ def make_realistic_eclipsing(
     err_mag = noise_base * (1 + noise_ratio * 4 * phase_in_night * (1 - phase_in_night))
     # Add per-point scatter to errors
     err_mag *= rng.uniform(0.8, 1.2, len(x))
+    # Safety: ensure strictly positive errors
+    err_mag = np.maximum(err_mag, 1e-6)
 
     # Convert to magnitude: m = -2.5 log10(flux) + const
     # Add constant so mid-eclipse is ~11-12 mag

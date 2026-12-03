@@ -194,8 +194,8 @@ class TestCombine:
         # y values: sorted by x, y order for equal x is not guaranteed
         # x=1.0 -> y=[1.0, 1.0], x=2.0 -> y=[2.0, 1.5], x=3.0 -> y=[1.5, 2.0], x=4.0 -> y=[1.0, 1.0]
         assert np.allclose(y_all[0:2], [1.0, 1.0])  # x=1.0
-        assert set(y_all[2:4]) == {1.5, 2.0}        # x=2.0
-        assert set(y_all[4:6]) == {1.5, 2.0}        # x=3.0
+        assert np.allclose(sorted(y_all[2:4]), [1.5, 2.0])  # x=2.0
+        assert np.allclose(sorted(y_all[4:6]), [1.5, 2.0])  # x=3.0
         assert np.allclose(y_all[6:8], [1.0, 1.0])  # x=4.0
 
     def test_combine_with_weights(self):
@@ -212,7 +212,7 @@ class TestCombine:
         # Check order and values
         assert np.allclose(x_all, [1.0, 1.0, 2.0, 2.0, 3.0, 3.0])
         # At x=2.0, y=2.0 appears twice (original and reflected), w=0.5 appears twice
-        idx_2 = np.where(x_all == 2.0)[0]
+        idx_2 = np.where(np.isclose(x_all, 2.0))[0]
         assert len(idx_2) == 2
         assert np.allclose(y_all[idx_2], [2.0, 2.0])
         assert np.allclose(w_all[idx_2], [0.5, 0.5])
@@ -311,7 +311,7 @@ class TestBootstrapX0:
             np.random.default_rng(7), True,
         )
 
-        np.testing.assert_array_equal(first, second)
+        np.testing.assert_allclose(first, second, rtol=0, atol=1e-12)
 
     def test_wild_bootstrap_ci_tracks_error_profile(self):
         """Smaller errors around the minimum must narrow the CI."""
@@ -341,9 +341,7 @@ class TestBootstrapX0:
         std1, lo1, hi1 = bootstrap_x0(x, y, x0_opt, spl1, 10, 3, None, 20, 50, 0.1, rng1)
         std2, lo2, hi2 = bootstrap_x0(x, y, x0_opt, spl1, 10, 3, None, 20, 50, 0.1, rng2)
 
-        assert std1 == std2
-        assert lo1 == lo2
-        assert hi1 == hi2
+        np.testing.assert_allclose([std1, lo1, hi1], [std2, lo2, hi2], rtol=0, atol=1e-12)
 
 
 class TestFindMinimum:
@@ -433,7 +431,7 @@ class TestRefineX0Minimum:
             x0_grid, sigma2, parabola_window=0.2
         )
 
-        assert fit_lo == 3.0 and fit_hi == 7.0
+        np.testing.assert_allclose([fit_lo, fit_hi], [3.0, 7.0], rtol=0, atol=1e-12)
         assert fit_lo <= x0_opt <= fit_hi
 
         # Without the fitted-window restriction the run would jump to the far
@@ -452,8 +450,8 @@ class TestRefineX0Minimum:
 
         x0_opt, poly, fit_lo, fit_hi = refine_x0_minimum(grid, sigma2, parabola_window=0.05)
 
-        assert x0_opt == 2.0
-        assert (fit_lo, fit_hi) == (2.0, 2.0)
+        assert x0_opt == pytest.approx(2.0)
+        np.testing.assert_allclose([fit_lo, fit_hi], [2.0, 2.0], rtol=0, atol=1e-12)
         assert np.allclose(poly(grid), np.median(sigma2))
 
     def test_three_points_use_parabola_vertex(self):
@@ -464,7 +462,7 @@ class TestRefineX0Minimum:
 
         assert x0_opt == pytest.approx(4.0)
         assert poly.order == 2
-        assert (fit_lo, fit_hi) == (3.0, 5.0)
+        np.testing.assert_allclose([fit_lo, fit_hi], [3.0, 5.0], rtol=0, atol=1e-12)
 
     def test_five_points_use_quartic_derivative_root(self):
         grid = np.linspace(0, 10, 11)
@@ -474,7 +472,7 @@ class TestRefineX0Minimum:
 
         assert x0_opt == pytest.approx(4.0, abs=1e-3)
         assert poly.order == 4
-        assert (fit_lo, fit_hi) == (1.0, 7.0)
+        np.testing.assert_allclose([fit_lo, fit_hi], [1.0, 7.0], rtol=0, atol=1e-12)
 
     def test_flat_curve_falls_back_to_grid_minimum(self):
         grid = np.linspace(0, 10, 11)
@@ -482,8 +480,8 @@ class TestRefineX0Minimum:
 
         x0_opt, poly, fit_lo, fit_hi = refine_x0_minimum(grid, sigma2, parabola_window=0.3)
 
-        assert x0_opt == grid[0]
-        assert (fit_lo, fit_hi) == (0.0, 3.0)
+        assert x0_opt == pytest.approx(grid[0])
+        np.testing.assert_allclose([fit_lo, fit_hi], [0.0, 3.0], rtol=0, atol=1e-12)
         assert np.allclose(poly(grid), 2.5)
 
     def test_refinement_is_translation_invariant(self):

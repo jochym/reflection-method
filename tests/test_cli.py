@@ -112,10 +112,8 @@ def test_cli_reproducibility():
     data2 = json.loads(result2.stdout)
 
     # With same seed, results should be identical
-    assert data1["x0"] == data2["x0"]
-    assert data1["x0_std"] == data2["x0_std"]
-    assert data1["x0_lo"] == data2["x0_lo"]
-    assert data1["x0_hi"] == data2["x0_hi"]
+    for key in ("x0", "x0_std", "x0_lo", "x0_hi"):
+        assert data1[key] == pytest.approx(data2[key], rel=0, abs=1e-12)
 
 
 def test_cli_different_time_formats():

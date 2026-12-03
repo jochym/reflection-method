@@ -126,6 +126,23 @@ python examples/plot_aavso.py
 
 See [`examples/notebook/example.ipynb`](examples/notebook/example.ipynb) for a full Jupyter notebook with step-by-step walkthrough and plotting.
 
+### Full pipeline with diagnostics (test-backed)
+
+The figure below comes from
+[`tests/test_docs_examples.py`](tests/test_docs_examples.py), which runs the
+same synthetic light curve as `examples/quickstart.py` end to end and asserts
+the recovered minimum. It is the canonical, executed version of the documented
+example; the notebook follows the same `find_minimum(..., return_scan=True)`
+and `prepare_plot_data` path.
+
+![Quickstart pipeline: light curve, σ₂ scan and bootstrap distribution](examples/plots/quickstart_pipeline.png)
+
+Regenerate the committed image with:
+
+```bash
+REFLECTION_WRITE_DOCS=1 python -m pytest tests/test_docs_examples.py
+```
+
 ### Results on real AAVSO data
 
 Eclipse minimum of **V500 Peg** (2026-08-08, 120 points) — `x0 = 94.82 ± 0.15 min`

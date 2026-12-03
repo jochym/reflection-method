@@ -20,15 +20,13 @@ a ``#``-prefixed comment line. Only the standard library is used for parsing
 
 from __future__ import annotations
 
-import csv
-import datetime
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from reflection_method import combine, find_minimum, find_x0, fit_spline
-from reflection_method.core import refine_x0_minimum
+from reflection_method import find_minimum, prepare_plot_data
+from reflection_method.io import load_aavso
 from reflection_method.plot import plot_all
 
 # Location of the AAVSO fixtures (also used by the test suite)
@@ -43,55 +41,6 @@ SEED = 42
 N_BOOTSTRAP = 200
 
 
-def load_aavso(
-    path: Path,
-    x_col: str = "DATE-OBS",
-    y_col: str = "MAG",
-    err_col: str = "MAG_ERR",
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.datetime64, str, np.ndarray]:
-    """Read an AAVSO extended-format file into arrays.
-
-    Returns
-    -------
-    tuple[np.ndarray, np.ndarray, np.ndarray, np.datetime64, str, np.ndarray]
-        ``(x_minutes, y_mag, w, t0_utc, star_name, mag_err)`` where ``x`` is
-        the time in minutes from the first observation, ``y`` the magnitude
-        as reported (logarithmic scale), ``w`` the weights ``1 / MAG_ERR``,
-        ``t0_utc`` the first timestamp, ``star_name`` the value of the
-        ``NAME`` column and ``mag_err`` the photometric error of each point
-        in magnitudes (the ``MAG_ERR`` column as-is).
-    """
-    lines = Path(path).read_text(encoding="utf-8").splitlines()
-
-    # AAVSO stores the header in a comment line: #NAME,DATE-OBS,MAG,...
-    header_line = next(
-        line[1:].strip()
-        for line in lines
-        if line.startswith("#") and "," in line and "=" not in line[1:]
-    )
-    fieldnames = [col.strip() for col in header_line.split(",")]
-    data_lines = [ln for ln in lines if ln.strip() and not ln.strip().startswith("#")]
-    rows = list(csv.DictReader(data_lines, fieldnames=fieldnames))
-    if not rows:
-        raise ValueError(f"No data rows in {path}")
-
-    star_name = rows[0]["NAME"]
-    ts = np.array(
-        [np.datetime64(datetime.datetime.fromisoformat(r[x_col].strip().replace(" ", "T")), "ms")
-         for r in rows]
-    )
-    t0 = ts.min()
-    x = ((ts - t0) / np.timedelta64(1, "m")).astype(float)
-
-    # Magnitudes are used as-is, on the logarithmic scale
-    y = np.array([float(r[y_col]) for r in rows])
-
-    err = np.array([float(r[err_col]) for r in rows])
-    w = 1.0 / np.maximum(err, 1e-6)
-    # MAG_ERR is already the photometric error in magnitudes — used directly
-
-    return x, y, w, t0, star_name, err
-
 
 def analyze_star(path: Path, out_png: Path) -> tuple[str, float, float]:
     """Run the full pipeline on one star and save the diagnostic figure."""
@@ -100,7 +49,7 @@ def analyze_star(path: Path, out_png: Path) -> tuple[str, float, float]:
 
     # High-level pipeline (returns the bootstrap samples for the histogram).
     # An eclipse is a *maximum* of the magnitude light curve -> find_peak=True.
-    result, x0_boot = find_minimum(
+    result, x0_boot, x0_grid, sigma2 = find_minimum(
         x, y,
         pts_per_knot=10,
         degree=3,
@@ -112,28 +61,21 @@ def analyze_star(path: Path, out_png: Path) -> tuple[str, float, float]:
         find_peak=True,
         rng=rng,
         return_samples=True,
+        return_scan=True,
     )
 
-    # Reconstruct intermediates needed by the diagnostic figure
-    x0_opt, x0_grid, sigma2 = find_x0(
-        x, y, pts_per_knot=10, degree=3, w=w, n_scan=200, x0_window=0.1,
-        find_peak=True,
+    plot_data = prepare_plot_data(
+        x, y, w, result.x0, x0_grid, sigma2, 10, 3, 0.05,
     )
-    spl1 = fit_spline(x, y, 10, 3, w)
-
-    # Polynomial fit for the σ₂ curve, matching the algorithm's refinement
-    _, spl_sigma, fit_window_lo, fit_window_hi = refine_x0_minimum(x0_grid, sigma2)
-
-    xr = 2 * x0_opt - x
-    x_all, y_all, w_all = combine(x, y, x0_opt, w)
-    spl2 = fit_spline(x_all, y_all, 20, 3, w_all)
 
     fig = plot_all(
-        x, y, spl1, xr, spl2, x0_opt, result.x0_std,
-        x0_grid, sigma2, spl_sigma, x0_boot,
+        x, y, plot_data["spl1"], plot_data["xr"], plot_data["spl2"],
+        result.x0, result.x0_std, x0_grid, sigma2,
+        plot_data["spl_sigma"], x0_boot,
         xlabel="Time", ylabel="magnitude", x_unit="min",
         invert_y=True, utc0=t0,
-        fit_window_lo=fit_window_lo, fit_window_hi=fit_window_hi,
+        fit_window_lo=plot_data["fit_window_lo"],
+        fit_window_hi=plot_data["fit_window_hi"],
     )
     fig.suptitle(
         f"{star_name} — primary minimum {np.datetime_as_string(t0, unit='s')}Z\n"

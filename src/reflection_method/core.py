@@ -583,6 +583,55 @@ def bootstrap_x0(
     return x0_std, x0_lo, x0_hi
 
 
+def prepare_plot_data(
+    x: np.ndarray,
+    y: np.ndarray,
+    w: Optional[np.ndarray],
+    x0_opt: float,
+    x0_grid: np.ndarray,
+    sigma2: np.ndarray,
+    pts_per_knot: int,
+    degree: int,
+    parabola_window: float,
+) -> dict:
+    """Build the intermediate arrays needed by :func:`plot_all`.
+
+    Parameters
+    ----------
+    x, y : np.ndarray
+        Original data.
+    w : np.ndarray or None
+        Weights used in the fit.
+    x0_opt : float
+        Optimal reflection point from the main scan.
+    x0_grid, sigma2 : np.ndarray
+        Scan grid and its σ₂ values, from the same run as ``x0_opt``.
+    pts_per_knot, degree : int
+        Spline settings used for the fit.
+    parabola_window : float
+        Fraction of the scan range used for the polynomial refinement.
+
+    Returns
+    -------
+    dict
+        Keys ``spl1``, ``spl2``, ``xr``, ``spl_sigma``, ``fit_window_lo`` and
+        ``fit_window_hi``, ready to pass to ``plot_all`` alongside the grid.
+    """
+    spl1 = fit_spline(x, y, pts_per_knot, degree, w)
+    _, spl_sigma, fit_lo, fit_hi = refine_x0_minimum(x0_grid, sigma2, parabola_window)
+    xr = 2 * x0_opt - x
+    x_all, y_all, w_all = combine(x, y, x0_opt, w)
+    spl2 = fit_spline(x_all, y_all, 2 * pts_per_knot, degree, w_all)
+    return {
+        "spl1": spl1,
+        "spl2": spl2,
+        "xr": xr,
+        "spl_sigma": spl_sigma,
+        "fit_window_lo": fit_lo,
+        "fit_window_hi": fit_hi,
+    }
+
+
 def find_minimum(
     x: np.ndarray,
     y: np.ndarray,
@@ -597,7 +646,8 @@ def find_minimum(
     return_samples: bool = False,
     find_peak: bool = False,
     parabola_window: float = 0.05,
-) -> MinimumResult | tuple[MinimumResult, np.ndarray]:
+    return_scan: bool = False,
+) -> MinimumResult | tuple[MinimumResult, np.ndarray] | tuple:
     """Full pipeline: find the light-curve minimum and its uncertainty.
 
     High-level function that runs the complete reflection-method pipeline:
@@ -643,10 +693,15 @@ def find_minimum(
     return_samples : bool, optional
         If True, additionally return the raw bootstrap estimates ``x0_boot``
         (e.g. for plotting the bootstrap distribution). Default False.
+    return_scan : bool, optional
+        If True, additionally return ``x0_grid`` and ``sigma2`` from the main
+        scan, so callers can build diagnostic plots without running the scan
+        twice. Combined with ``return_samples``, the order is
+        ``(result, x0_boot, x0_grid, sigma2)``. Default False.
 
     Returns
     -------
-    MinimumResult or tuple[MinimumResult, np.ndarray]
+    MinimumResult or tuple
         ``MinimumResult`` with fields:
         - ``x0`` : float, optimal reflection point (same units as input ``x``)
         - ``x0_std`` : float, bootstrap standard error
@@ -717,6 +772,10 @@ def find_minimum(
         n_points=len(x),
         n_bootstrap=n_bootstrap,
     )
+    if return_scan:
+        if return_samples:
+            return result, x0_boot, x0_grid, sigma2
+        return result, x0_grid, sigma2
     if return_samples:
         return result, x0_boot
     return result

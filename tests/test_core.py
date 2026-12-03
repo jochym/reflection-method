@@ -14,6 +14,7 @@ from reflection_method.core import (
     refine_x0_minimum,
     bootstrap_x0,
     find_minimum,
+    prepare_plot_data,
 )
 from reflection_method.result import MinimumResult
 
@@ -281,6 +282,22 @@ class TestFindMinimum:
         # The result dataclass is frozen
         with pytest.raises(AttributeError):
             result.x0 = 999
+
+    def test_return_scan_feeds_prepare_plot_data(self):
+        x, y = make_synthetic_eclipsing(200, seed=17)
+        result, x0_boot, x0_grid, sigma2 = find_minimum(
+            x, y, n_scan=80, n_bootstrap=10, n_scan_boot=40,
+            return_samples=True, return_scan=True, rng=np.random.default_rng(3),
+        )
+
+        assert len(x0_grid) == len(sigma2) == 80
+        assert len(x0_boot) == 10
+
+        data = prepare_plot_data(x, y, None, result.x0, x0_grid, sigma2, 10, 3, 0.05)
+        assert data["xr"].shape == x.shape
+        assert np.allclose(data["xr"], 2 * result.x0 - x)
+        assert data["fit_window_lo"] < data["fit_window_hi"]
+        assert np.all(np.isfinite(data["spl1"](x)))
 
     def test_different_time_units(self):
         """Test that algorithm works with any linear time units (JD, minutes, etc.)."""

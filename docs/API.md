@@ -12,6 +12,7 @@ conversion.
 | `reflection_method` | Public API (`find_minimum`, `MinimumResult`, low-level core functions) |
 | `reflection_method.core` | Core algorithm: splines, reflection, scan, bootstrap |
 | `reflection_method.result` | `MinimumResult` container |
+| `reflection_method.io` | AAVSO/CSV parsing and weight construction |
 | `reflection_method.plot` | Optional matplotlib plotting (needs `[plot]` extra) |
 | `reflection_method.cli` | `click`-based command-line interface (needs `[cli]` extra) |
 
@@ -22,6 +23,7 @@ from reflection_method import (
     find_minimum,
     find_x0,
     refine_x0_minimum,
+    prepare_plot_data,
     fit_spline,
     spline_variance,
     combine,
@@ -134,6 +136,13 @@ minima when the curve is flat near the minimum.
   the fit is not possible. Pass `poly`, `window_lo` and `window_hi` to
   `plot_all` to draw the fitted curve over the points it was fitted to.
 
+### `prepare_plot_data(x, y, w, x0_opt, x0_grid, sigma2, pts_per_knot, degree, parabola_window)`
+
+Build the intermediate arrays consumed by `plot_all`: `spl1`, `spl2`, `xr`,
+`spl_sigma`, `fit_window_lo` and `fit_window_hi`. Pass the same `x0_grid` and
+`sigma2` from the main scan (obtained with `find_minimum(return_scan=True)`)
+so the plot reflects the reported fit instead of a second scan.
+
 ### `bootstrap_x0(x, y, x0_opt, spl1, pts_per_knot, degree, w, n_bootstrap=60, n_scan_boot=80, x0_window=0.1, rng=None, return_samples=False, find_peak=False, parabola_window=0.05)`
 
 Estimate the uncertainty of `x0` via **residual bootstrap**: residuals from
@@ -159,7 +168,7 @@ iteration's minimum is refined with the same local polynomial fit as
   and the 16th/84th percentiles. With `return_samples=True` a fourth
   element `x0_boot` (the raw estimates, length `n_bootstrap`) is appended.
 
-### `find_minimum(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, n_bootstrap=60, n_scan_boot=80, rng=None, return_samples=False, find_peak=False, parabola_window=0.05)`
+### `find_minimum(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, n_bootstrap=60, n_scan_boot=80, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, return_scan=False)`
 
 Full pipeline: runs `find_x0`, then `bootstrap_x0`, and packages the result
 in a `MinimumResult`.
@@ -170,11 +179,14 @@ in a `MinimumResult`.
   *maximum* of `y` (the eclipse is the largest magnitude value), so the
   initial-guess step looks for a peak instead of a dip. Use this when
   working directly on magnitudes (default False); `parabola_window` — fit
-  window fraction for the polynomial refinement (default 0.05).
+  window fraction for the polynomial refinement (default 0.05);
+  `return_scan` — also return `x0_grid` and `sigma2` from the main scan
+  (default False), so diagnostics do not rerun the scan.
 - **Returns**: `MinimumResult`. With `return_samples=True`, a tuple
   `(result, x0_boot)` is returned instead, where `x0_boot` is the array of
   `n_bootstrap` individual estimates (useful for plotting the bootstrap
-  distribution).
+  distribution). With both flags, the order is
+  `(result, x0_boot, x0_grid, sigma2)`.
 - **Raises**: `ValueError` for invalid input arrays or failed fits/scans.
 
 **Example**

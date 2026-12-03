@@ -1,6 +1,6 @@
 # reflection-method: Technical Documentation
 
-**Version:** 0.2.0 (Draft)  
+**Version:** 0.2.1  
 **Author:** Jochym  
 **Date:** 2024
 
@@ -295,4 +295,4 @@ GNU General Public License v3 or later — see LICENSE file.
 
 ---
 
-*Document version 0.2.0 — accompanying reflection-method library v0.2.0*
+*Document version 0.2.1 — accompanying reflection-method library v0.2.1*

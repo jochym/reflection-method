@@ -4,11 +4,11 @@ This file records every change on `main` after version 0.2.0 that can affect
 code importing this package. Backward compatibility is **not** guaranteed at
 this stage: each breaking change is marked as such, with the replacement API.
 
-The version string is still `0.2.0` (`pyproject.toml` and
-`reflection_method.__version__`). Until a new release is cut, pin dependent
-projects to a commit hash rather than a version specifier.
+Released as `0.2.1`. Despite the patch version, this release contains
+breaking API and behaviour changes; dependent projects should follow the
+migration checklist below before upgrading.
 
-## Unreleased
+## 0.2.1
 
 ### License changed from MIT to GPL-3.0-or-later — breaking for redistribution
 

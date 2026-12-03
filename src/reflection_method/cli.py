@@ -42,6 +42,7 @@ except ImportError:
 @click.option("-p", "--plot", type=click.Path(path_type=Path), default=None, help="Save plot to file (requires [plot] extra)")
 @click.option("-F", "--plot-format", type=click.Choice(["png", "pdf", "svg"]), default="png", help="Plot format")
 @click.option("--format", type=click.Choice(["yaml", "json"]), default="yaml", help="Output format: yaml (default, human-readable) or json (machine-readable)")
+@click.option("--conservative-ci", is_flag=True, default=False, help="Use conservative CI (2.4x inflation) to compensate for bootstrap undercoverage")
 def find(
     input_file: Path,
     x_col: str,
@@ -60,6 +61,7 @@ def find(
     plot: Optional[Path],
     plot_format: str,
     format: str,
+    conservative_ci: bool,
 ):
     """Find an eclipse minimum in a light curve using the reflection method.
 
@@ -94,6 +96,7 @@ def find(
 
     # Run core algorithm
     try:
+        ci_factor = 2.4 if conservative_ci else 1.0
         result, x0_boot, x0_grid, sigma2 = find_minimum(
             x, y,
             pts_per_knot=pts_per_knot,
@@ -108,6 +111,7 @@ def find(
             rng=rng,
             return_samples=True,
             return_scan=True,
+            ci_calibration_factor=ci_factor,
         )
     except Exception as e:
         click.echo(f"Error in algorithm: {e}", err=True)

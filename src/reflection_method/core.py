@@ -481,6 +481,7 @@ def bootstrap_x0(
     return_samples: bool = False,
     find_peak: bool = False,
     parabola_window: float = 0.05,
+    ci_calibration_factor: float = 1.0,
 ) -> tuple[float, float, float] | tuple[float, float, float, np.ndarray]:
     """Estimate uncertainty of x0 via residual bootstrap.
 
@@ -534,6 +535,12 @@ def bootstrap_x0(
     return_samples : bool, optional
         If True, additionally return the raw bootstrap estimates ``x0_boot``
         (e.g. for plotting the bootstrap distribution). Default False.
+    ci_calibration_factor : float, optional
+        Factor to multiply the bootstrap standard error and CI bounds by.
+        The bootstrap CIs are known to undercover (empirically ~30% vs 68%
+        nominal). Setting this to ~2.4 (empirically measured calibration
+        factor) inflates the CIs to achieve closer to nominal coverage.
+        Default 1.0 (no correction).
 
     Returns
     -------
@@ -553,6 +560,11 @@ def bootstrap_x0(
     by a random sign. This avoids attaching a noisy point's residual to a
     precise one. Both variants preserve the fitted model under the null
     hypothesis; only the weighted path needs per-point error information.
+
+    The bootstrap CIs are known to undercover (empirically ~30% vs 68%
+    nominal for realistic data with concentrated sampling and heteroscedastic
+    errors). Use ``ci_calibration_factor`` ~2.4 to inflate the CIs toward
+    nominal coverage. This is an empirical correction, not a theoretical fix.
 
     The per-iteration scan uses a coarser grid (``n_scan_boot``) and the same
     window fraction ``x0_window``. The initial guess for each bootstrap
@@ -616,6 +628,14 @@ def bootstrap_x0(
     x0_std = float(x0_boot.std(ddof=1))
     x0_lo = float(np.percentile(x0_boot, 16))
     x0_hi = float(np.percentile(x0_boot, 84))
+
+    # Apply calibration factor to inflate CIs toward nominal coverage
+    if ci_calibration_factor != 1.0:
+        x0_std *= ci_calibration_factor
+        # Scale CI bounds around the median of bootstrap distribution
+        x0_median = float(np.median(x0_boot))
+        x0_lo = x0_median + (x0_lo - x0_median) * ci_calibration_factor
+        x0_hi = x0_median + (x0_hi - x0_median) * ci_calibration_factor
 
     if return_samples:
         return x0_std, x0_lo, x0_hi, x0_boot
@@ -686,6 +706,7 @@ def find_minimum(
     find_peak: bool = False,
     parabola_window: float = 0.05,
     return_scan: bool = False,
+    ci_calibration_factor: float = 1.0,
 ) -> MinimumResult | tuple[MinimumResult, np.ndarray] | tuple:
     """Full pipeline: find the light-curve minimum and its uncertainty.
 
@@ -737,6 +758,12 @@ def find_minimum(
         scan, so callers can build diagnostic plots without running the scan
         twice. Combined with ``return_samples``, the order is
         ``(result, x0_boot, x0_grid, sigma2)``. Default False.
+    ci_calibration_factor : float, optional
+        Factor to multiply the bootstrap standard error and CI bounds by.
+        The bootstrap CIs are known to undercover (empirically ~30% vs 68%
+        nominal). Setting this to ~2.4 (empirically measured calibration
+        factor) inflates the CIs to achieve closer to nominal coverage.
+        Default 1.0 (no correction).
 
     Returns
     -------
@@ -798,6 +825,7 @@ def find_minimum(
         n_bootstrap, n_scan_boot, x0_window, rng, True,
         find_peak=find_peak,
         parabola_window=parabola_window,
+        ci_calibration_factor=ci_calibration_factor,
     )
 
     sigma_min = float(np.min(sigma2))

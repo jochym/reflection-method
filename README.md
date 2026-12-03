@@ -97,7 +97,7 @@ print(f"Minimum at x0 = {result.x0:.4f} ± {result.x0_std:.4f}")
 print(f"68% CI: [{result.x0_lo:.4f}, {result.x0_hi:.4f}]")
 ```
 
-Result is a `MinimumResult` NamedTuple with all values in the **same units as input `x`**. The library performs no time conversion. If your data is already in **flux units** (eclipse = dip = minimum of `y`), simply omit `find_peak=True`.
+Result is a frozen `MinimumResult` dataclass with all values in the **same units as input `x`**. The library performs no time conversion. If your data is already in **flux units** (eclipse = dip = minimum of `y`), simply omit `find_peak=True`.
 
 ## Algorithm
 

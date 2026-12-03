@@ -76,26 +76,6 @@ def parse_jd_column(values: list[str]) -> np.ndarray:
     return np.array([float(v) for v in values], dtype=float)
 
 
-def jd_to_datetime(jd: float) -> np.datetime64:
-    """Convert a Julian Date to a UTC ``datetime64``.
-
-    Reference epoch: JD 2451545.0 corresponds to 2000-01-01T12:00:00 UTC.
-
-    Parameters
-    ----------
-    jd : float
-        Julian Date (geocentric, observation time).
-
-    Returns
-    -------
-    np.datetime64
-        The corresponding UTC timestamp (second precision).
-    """
-    return np.datetime64("2000-01-01T12:00:00") + np.timedelta64(
-        int(round((jd - 2451545.0) * 86400)), "s"
-    )
-
-
 def read_csv_file(
     path: str,
     x_col: str,
@@ -236,71 +216,6 @@ def read_csv_file(
     return x, y, w, t0_utc
 
 
-def _utc_iso(ts: np.datetime64) -> str:
-    """Format a ``datetime64`` as ISO-8601 UTC (trailing ``Z``)."""
-    utc_str = np.datetime_as_string(ts, unit="s", timezone="UTC")
-    if utc_str.endswith("Z"):
-        return utc_str
-    if "T" in utc_str:
-        return utc_str + "Z"
-    return utc_str.replace(" ", "T") + "Z"
-
-
-def result_to_dict(
-    result: MinimumResult,
-    t0_utc: Optional[np.datetime64] = None,
-    time_format: str = "iso",
-) -> dict:
-    """Convert a ``MinimumResult`` into a JSON-serializable dictionary.
-
-    The minimum is always also reported as a UTC time, converted at the very
-    end of the pipeline:
-
-    - ``time_format="iso"``: ``x0`` is in minutes from ``t0_utc`` (the
-      earliest observation) and is converted to ``utc_time``.
-    - ``time_format="jd"``: ``x0`` is in Julian Date units; the same JD is
-      converted to ``utc_time`` via :func:`jd_to_datetime`.
-
-    Parameters
-    ----------
-    result : MinimumResult
-        Result of ``find_minimum``.
-    t0_utc : np.datetime64 or None, optional
-        Time origin (earliest timestamp of the light curve) for
-        ``time_format="iso"``.
-    time_format : str
-        ``"iso"`` (default) or ``"jd"``.
-
-    Returns
-    -------
-    dict
-        Dictionary with keys ``x0``, ``x0_std``, ``x0_lo``, ``x0_hi``,
-        ``sigma_min``, ``n_points``, ``n_bootstrap`` and, when the minimum
-        can be expressed as a UTC time, ``utc_time`` (ISO-8601 with trailing
-        ``Z``) and ``utc_uncertainty_s``.
-    """
-    out = {
-        "x0": float(result.x0),
-        "x0_std": float(result.x0_std),
-        "x0_lo": float(result.x0_lo),
-        "x0_hi": float(result.x0_hi),
-        "sigma_min": float(result.sigma_min),
-        "n_points": int(result.n_points),
-        "n_bootstrap": int(result.n_bootstrap),
-    }
-    if time_format == "jd":
-        # x0 is already a Julian Date; convert to UTC at the very end
-        ts = jd_to_datetime(float(result.x0))
-        out["utc_time"] = _utc_iso(ts)
-        out["utc_uncertainty_s"] = float(result.x0_std * 86400)
-    elif t0_utc is not None:
-        # Convert x0 (minutes from origin) to UTC time
-        ts = t0_utc + np.timedelta64(int(result.x0 * 60), "s")
-        out["utc_time"] = _utc_iso(ts)
-        out["utc_uncertainty_s"] = float(result.x0_std * 60)
-    return out
-
-
 @click.command()
 @click.argument("input_file", type=click.Path(exists=True, path_type=Path))
 @click.option("-x", "--x-col", default="DATE-OBS", help="X column name (time)")
@@ -388,7 +303,7 @@ def find(
         sys.exit(1)
 
     # Prepare output
-    out_dict = result_to_dict(result, t0_utc, time_format)
+    out_dict = result.to_dict(t0_utc, time_format)
     out_dict["input_file"] = str(input_file)
     out_dict["time_format"] = time_format
     out_dict["parameters"] = {

@@ -129,6 +129,56 @@ class TestSplineVariance:
         assert np.isfinite(var)
 
 
+    def test_uniform_weights_match_unweighted(self):
+        x, y = make_synthetic_eclipsing(100, seed=5)
+        spl = fit_spline(x, y, pts_per_knot=10, degree=3)
+        w = np.full_like(x, 100.0)  # constant sigma = 0.01
+
+        assert spline_variance(spl, x, y, w) == pytest.approx(
+            spline_variance(spl, x, y)
+        )
+
+    def test_weighted_variance_is_scale_invariant(self):
+        x, y = make_synthetic_eclipsing(100, seed=6)
+        spl = fit_spline(x, y, pts_per_knot=10, degree=3)
+        w = 1.0 / np.linspace(0.005, 0.05, x.size)
+
+        assert spline_variance(spl, x, y, w) == pytest.approx(
+            spline_variance(spl, x, y, w / 100)
+        )
+
+    def test_weighted_variance_formula_and_direction(self):
+        x = np.linspace(0, 1, 50)
+        spl = fit_spline(x, np.sin(3 * x), pts_per_knot=10, degree=3)
+        r = np.zeros_like(x)
+        r[10] = 0.2
+        y = spl(x) + r
+
+        quiet = np.ones_like(x)
+        quiet[10] = 0.1
+        precise = np.ones_like(x)
+        precise[10] = 10.0
+
+        expected = np.sum((quiet * r) ** 2) / np.sum(quiet ** 2)
+        assert spline_variance(spl, x, y, quiet) == pytest.approx(expected)
+        # The same residual costs more at a precise point than a noisy one.
+        assert spline_variance(spl, x, y, precise) > spline_variance(spl, x, y, quiet)
+
+    def test_invalid_weights_raise(self):
+        x, y = make_synthetic_eclipsing(100, seed=7)
+        spl = fit_spline(x, y, pts_per_knot=10, degree=3)
+        bad_weights = [
+            np.zeros_like(x),
+            -np.ones_like(x),
+            np.full_like(x, np.nan),
+            np.full_like(x, np.inf),
+            np.ones(3),
+        ]
+        for w in bad_weights:
+            with pytest.raises(ValueError):
+                spline_variance(spl, x, y, w)
+
+
 class TestCombine:
     def test_combine_shapes(self):
         x = np.array([1.0, 2.0, 3.0, 4.0])

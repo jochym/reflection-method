@@ -37,7 +37,8 @@ The algorithm therefore:
 2. Picks a trial moment `x₀` and **reflects every point about it**
    (`x → 2x₀ − x`), merging the reflected points with the original ones.
 3. Fits a spline to the combined dataset and measures the residual
-   standard deviation σ₂.
+   standard deviation σ₂ — weighted in σ units when per-point errors are
+   supplied as `w = 1/sigma`.
 4. Repeats steps 2–3 for a grid of trial values: the true minimum is the
    `x₀` that makes the combined data **most symmetric**, i.e. minimises σ₂.
    The grid minimum is refined with a **local polynomial fit** to the σ₂
@@ -102,7 +103,7 @@ Result is a frozen `MinimumResult` dataclass with all values in the **same units
 ## Algorithm
 
 1. Fit a low-order spline to the original data
-2. Scan reflection point `x0` — for each candidate, reflect all points about `x0`, combine with original, refit spline, compute residual standard deviation `σ₂`
+2. Scan reflection point `x0` — for each candidate, reflect all points about `x0`, combine with original, refit spline, compute residual standard deviation `σ₂` (weighted when `w` is supplied)
 3. Refine the grid minimum with a local polynomial fit to `σ₂` (quartic by default; see `parabola_window`)
 4. Bootstrap uncertainty: resample residuals, repeat scan, compute percentiles
 

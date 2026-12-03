@@ -54,9 +54,19 @@ def parse_jd_column(values: list[str]) -> np.ndarray:
     return np.array([float(v) for v in values], dtype=float)
 
 
-def _weights_from_errors(err: np.ndarray) -> np.ndarray:
-    """Build weights under the ``w = 1 / sigma`` convention."""
-    return 1.0 / np.maximum(err, 1e-6)
+def _weights_from_errors(err: np.ndarray, col: str) -> np.ndarray:
+    """Build weights under the ``w = 1 / sigma`` convention.
+
+    Non-finite or non-positive errors are rejected with row context; silently
+    clamping them would let a single bad row dominate the fit.
+    """
+    for i, value in enumerate(err):
+        if not np.isfinite(value) or value <= 0:
+            raise ValueError(
+                f"Row {i+1}, column '{col}': error must be finite and positive, "
+                f"got {value}"
+            )
+    return 1.0 / err
 
 
 def _read_rows(
@@ -168,7 +178,7 @@ def read_csv_file(
     """
     _, rows = _read_rows(path, [x_col, y_col] + ([w_col] if w_col else []))
     y = _float_column(rows, y_col)
-    w = _weights_from_errors(_float_column(rows, w_col)) if w_col else None
+    w = _weights_from_errors(_float_column(rows, w_col), w_col) if w_col else None
 
     x_raw = [row[x_col] for row in rows]
     t0_utc = None
@@ -206,6 +216,6 @@ def load_aavso(
     x, t0 = parse_datetime_column([row[x_col] for row in rows])
     y = _float_column(rows, y_col)
     err = _float_column(rows, err_col)
-    w = _weights_from_errors(err)
+    w = _weights_from_errors(err, err_col)
 
     return x, y, w, t0, star_name, err

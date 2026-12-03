@@ -211,6 +211,29 @@ V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
         os.unlink(temp_path)
 
 
+def test_cli_rejects_invalid_error_column():
+    """Non-positive or non-finite errors fail with row and column context."""
+    for bad in ("0", "-1", "nan", "inf"):
+        csv_content = (
+            "#NAME,DATE-OBS,MAG,MAG_ERR\n"
+            "V500_Peg,2026-08-08T20:00:00,12.5,0.01\n"
+            f"V500_Peg,2026-08-08T20:01:00,12.6,{bad}\n"
+            "V500_Peg,2026-08-08T20:02:00,12.7,0.01"
+        )
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+            f.write(csv_content)
+            temp_path = f.name
+        try:
+            result = run_cli([
+                temp_path, "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
+                "--time-format", "iso", "--n-bootstrap", "5", "--seed", "42",
+            ])
+            assert result.returncode != 0
+            assert "Row 2, column 'MAG_ERR'" in result.stderr
+        finally:
+            os.unlink(temp_path)
+
+
 def test_result_to_dict_jd():
     """The result converts a JD minimum to UTC without CLI involvement."""
     from reflection_method.result import MinimumResult

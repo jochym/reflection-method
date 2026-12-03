@@ -319,13 +319,16 @@ def refine_x0_minimum(
 
     if len(x_fit) >= 5:
         coeffs_c = np.polyfit(x_fit_c, y_fit, 4)
+        # Quartic must have a minimum in the fitted window. Check by evaluating
+        # the polynomial at the stationary points and endpoints within the window.
         deriv = np.polyder(coeffs_c)
         roots = np.roots(deriv)
         in_range = (roots.real >= c_lo) & (roots.real <= c_hi) & np.isreal(roots)
         candidates = roots[in_range].real
         if len(candidates) > 0:
             eval_points = np.concatenate([candidates, [c_lo, c_hi]])
-            x0_opt_c = float(eval_points[np.argmin(np.polyval(coeffs_c, eval_points))])
+            vals = np.polyval(coeffs_c, eval_points)
+            x0_opt_c = float(eval_points[np.argmin(vals)])
             x0_opt = x0_opt_c + x_center
             x0_opt = max(x0_grid[0], min(x0_grid[-1], x0_opt))
             return x0_opt, _CenteredPoly1D(coeffs_c, x_center), window_lo, window_hi

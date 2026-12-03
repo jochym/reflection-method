@@ -129,11 +129,17 @@ See [`examples/notebook/example.ipynb`](examples/notebook/example.ipynb) for a f
 ### Full pipeline with diagnostics (test-backed)
 
 The figure below comes from
-[`tests/test_docs_examples.py`](tests/test_docs_examples.py), which runs the
-same synthetic light curve as `examples/quickstart.py` end to end and asserts
-the recovered minimum. It is the canonical, executed version of the documented
-example; the notebook follows the same `find_minimum(..., return_scan=True)`
-and `prepare_plot_data` path.
+[`tests/test_docs_examples.py`](tests/test_docs_examples.py), which runs a
+**realistic ground-based light curve** end to end and asserts the recovered
+minimum. It is the canonical, executed version of the documented example;
+the notebook follows the same `find_minimum(..., return_scan=True)` and
+`prepare_plot_data` path.
+
+The synthetic data mimics real AAVSO observations:
+- Single-night window with gaps
+- Heteroscedastic errors (larger at edges)
+- Asymmetric eclipse from limb darkening
+- Magnitude scale (eclipse = maximum)
 
 ![Quickstart pipeline: light curve, σ₂ scan and bootstrap distribution](examples/plots/quickstart_pipeline.png)
 

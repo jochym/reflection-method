@@ -115,7 +115,7 @@ def plot_original_spline(
         x0_label = f"x₀ = {x0_opt:.2f} ± {x0_std:.2f}"
         if x_unit:
             x0_label += f" {x_unit}"
-    ax.axvline(x0_opt_plot, color="red", linewidth=1.5, label=x0_label)
+    ax_main.axvline(x0_opt_plot, color="red", linewidth=1.5, label="x₀")
 
     if utc0 is not None:
         ax.set_xlabel(f"{xlabel} [UTC]")
@@ -124,7 +124,7 @@ def plot_original_spline(
     else:
         ax.set_xlabel(f"{xlabel} [{x_unit}]" if x_unit else xlabel)
     ax.set_ylabel(ylabel)
-    ax.set_title("Light curve and original spline with x₀")
+    ax.set_title(f"Light curve and original spline with x₀: {x0_label}")
     ax.legend(loc="lower left", framealpha=0.7)
     ax.grid(True, alpha=0.3)
 
@@ -366,7 +366,7 @@ def plot_all(
     ax_main.scatter(x_plot, y, s=8, alpha=0.6, label="original data", color="C0", edgecolors="none")
     ax_main.scatter(xr_plot, y, s=8, alpha=0.5, label="reflected points", color="orange", edgecolors="none")
     ax_main.plot(xs_plot, spl1(xs), label="original spline", color="royalblue", linewidth=1.5)
-    ax_main.plot(xs2_plot, spl2(xs2), label="refitted spline (data + reflection)", color="darkgreen", linestyle="--", linewidth=1.5)
+    ax_main.plot(xs2_plot, spl2(xs2), label="refitted spline", color="darkgreen", linestyle="--", linewidth=1.5)
 
     y_min, y_max = float(y.min()), float(y.max())
     if utc0 is not None:
@@ -375,7 +375,7 @@ def plot_all(
         x0_label = f"x₀ = {x0_opt:.2f} ± {x0_std:.2f}"
         if x_unit:
             x0_label += f" {x_unit}"
-    ax_main.axvline(x0_opt_plot, color="red", linewidth=1.5, label=x0_label)
+    ax_main.axvline(x0_opt_plot, color="red", linewidth=1.5, label="x₀")
 
     if utc0 is not None:
         ax_main.set_xlabel(f"{xlabel} [UTC]")

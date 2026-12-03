@@ -206,7 +206,9 @@ Plots the original data, the initial spline fit, and a vertical line at
 
 Plots σ₁ and σ₂ over the scan grid plus the polynomial fit to σ₂ (pass the
 `poly` returned by `refine_x0_minimum`), with vertical lines at the grid
-minimum and the refined `x0_opt`.
+minimum and the refined `x0_opt`. The σ₁ curve is diagnostic only: no public
+function produces it, it is not weighted by measurement errors, and it plays
+no part in the optimisation.
 
 ### `plot_all(x, y, spl1, xr, spl2, x0_opt, x0_std, x0_grid, sigma2, spl_sigma, x0_boot, xlabel="Time", ylabel="magnitude", x_unit="", invert_y=False, utc0=None, fit_window_lo=None, fit_window_hi=None, **kwargs)`
 
@@ -247,7 +249,7 @@ reflection-method DATA.csv \
 | `--x-col` | `-x` | `DATE-OBS` | Time column name |
 | `--y-col` | `-y` | `MAG` | Magnitude column name |
 | `--w-col` | `-w` | (none) | Uncertainty column name |
-| `--time-format` | `-t` | `iso` | `iso`, `jd`, `hjd`, `mjd`, `minutes` |
+| `--time-format` | `-t` | `iso` | `iso`, `jd` |
 | `--pts-per-knot` | `-k` | `10` | Points per spline knot |
 | `--degree` | `-d` | `3` | Spline degree (1–5) |
 | `--n-scan` | `-n` | `200` | Scan resolution for x₀ |

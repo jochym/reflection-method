@@ -35,3 +35,9 @@ htmlcov/
 
 # MyPy
 .mypy_cache/
+
+# Generated plots
+*.png
+*.pdf
+*.svg
+eclipsing_minimum.png

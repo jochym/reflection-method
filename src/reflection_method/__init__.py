@@ -14,6 +14,7 @@ from .core import (
     combine,
     find_x0,
     refine_x0_minimum,
+    prepare_plot_data,
     bootstrap_x0,
     find_minimum,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "combine",
     "find_x0",
     "refine_x0_minimum",
+    "prepare_plot_data",
     "bootstrap_x0",
     "find_minimum",
 ]

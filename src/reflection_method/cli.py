@@ -1,4 +1,4 @@
-"""CLI for reflection-method: handles I/O, time conversion, and calls core library."""
+"""CLI for reflection-method: configuration, time conversion and core calls."""
 
 import json
 import sys
@@ -9,211 +9,14 @@ import click
 import numpy as np
 
 try:
-    from reflection_method import find_minimum, MinimumResult
+    from reflection_method import find_minimum
+    from reflection_method.io import read_csv_file
 except ImportError:
     # Allow running from source without install
     sys.path.insert(0, str(Path(__file__).parent.parent))
-    from reflection_method import find_minimum, MinimumResult
+    from reflection_method import find_minimum
+    from reflection_method.io import read_csv_file
 
-
-def parse_datetime_column(values: list[str]) -> tuple[np.ndarray, Optional[np.datetime64]]:
-    """Parse ISO datetime strings to minutes elapsed from the first timestamp.
-
-    Accepts ISO-8601 timestamps with either a space or ``T`` separator
-    (e.g. AAVSO ``DATE-OBS`` values like ``2026-08-08 20:43:16.427``).
-    Timestamps are treated as naive UTC, following the AAVSO convention.
-
-    Parameters
-    ----------
-    values : list[str]
-        ISO datetime strings to parse.
-
-    Returns
-    -------
-    tuple[np.ndarray, np.datetime64 or None]
-        ``(x_minutes, t0_utc)`` where ``x_minutes`` is the time of each point
-        in minutes relative to the earliest timestamp, and ``t0_utc`` is that
-        earliest timestamp as ``datetime64[ms]`` (UTC).
-
-    Raises
-    ------
-    ValueError
-        If any value cannot be parsed as an ISO datetime.
-    """
-    import datetime
-
-    # Try parsing as ISO format (AAVSO DATE-OBS)
-    timestamps = []
-    for v in values:
-        try:
-            # Handle formats like "2026-08-08 20:43:16.427" or "2026-08-08T20:43:16.427"
-            v_clean = v.strip().replace(" ", "T")
-            dt = datetime.datetime.fromisoformat(v_clean)
-            timestamps.append(dt)
-        except (ValueError, TypeError):
-            raise ValueError(f"Cannot parse datetime: {v}")
-
-    # Convert to numpy datetime64[ms] (naive = UTC per AAVSO convention)
-    ts = np.array([np.datetime64(dt, "ms") for dt in timestamps])
-    t0 = ts.min()
-    x_minutes = ((ts - t0) / np.timedelta64(1, "m")).astype(float)
-    return x_minutes, t0
-
-
-def parse_jd_column(values: list[str]) -> np.ndarray:
-    """Parse a Julian Date column to floats.
-
-    Parameters
-    ----------
-    values : list[str]
-        String representations of Julian Dates.
-
-    Returns
-    -------
-    np.ndarray
-        Float array of Julian Dates.
-    """
-    return np.array([float(v) for v in values], dtype=float)
-
-
-def read_csv_file(
-    path: str,
-    x_col: str,
-    y_col: str,
-    w_col: Optional[str],
-    time_format: str,
-) -> tuple[np.ndarray, np.ndarray, Optional[np.ndarray], Optional[np.datetime64]]:
-    """Read a CSV file and extract ``x``, ``y`` and optional weights.
-
-    Handles AAVSO-style extended format where the column header is in a
-    comment line like ``#NAME,DATE-OBS,MAG,MAG_ERR,...``. Falls back to
-    treating the first non-comment line as the header.
-
-    The ordinate column (typically ``MAG``) is used **as-is**, on the
-    logarithmic magnitude scale. For an eclipsing binary the eclipse minimum
-    is therefore a *maximum* of ``y`` — pass ``find_peak=True`` to the core
-    algorithm.
-
-    Parameters
-    ----------
-    path : str
-        Path to the CSV file.
-    x_col : str
-        Name of the column holding the time / abscissa values.
-    y_col : str
-        Name of the column holding the magnitude / flux values.
-    w_col : str or None
-        Name of the column holding measurement uncertainties, or None.
-    time_format : str
-        One of ``"iso"`` (default) or ``"jd"``. The CLI works on observation
-        times; the only supported conversions are to UTC (default) or to
-        Julian Date (on request). Heliocentric/geocentric corrections (HJD,
-        BJD) are out of scope.
-
-    Returns
-    -------
-    tuple[np.ndarray, np.ndarray, np.ndarray or None, np.datetime64 or None]
-        ``(x, y, w, t0_utc)`` where:
-        - ``x`` : abscissae in the units implied by ``time_format``
-          (for ``"iso"`` these are minutes from the first timestamp)
-        - ``y`` : ordinates (magnitudes, as reported)
-        - ``w`` : weights ``1 / sigma``, or None if no ``w_col``
-        - ``t0_utc`` : earliest timestamp as ``datetime64[ms]``, or None
-          unless ``time_format == "iso"``
-
-    Raises
-    ------
-    ValueError
-        If no header or no data rows are found, a requested column is
-        missing, or a value cannot be converted.
-    """
-    import csv
-
-    with open(path, "r", encoding="utf-8") as f:
-        lines = f.readlines()
-
-    # Find header line: first line starting with # that contains commas
-    header_line = None
-    data_start = 0
-    for i, line in enumerate(lines):
-        stripped = line.strip()
-        if stripped.startswith("#") and "," in stripped and "=" not in stripped[1:]:
-            header_line = stripped[1:].strip()  # Remove leading #
-            data_start = i + 1
-            break
-
-    if header_line is None:
-        # Fallback: assume first non-comment line is header
-        for i, line in enumerate(lines):
-            if line.strip() and not line.strip().startswith("#"):
-                header_line = line.strip()
-                data_start = i + 1
-                break
-
-    if header_line is None:
-        raise ValueError("No header found in file")
-
-    fieldnames = [c.strip() for c in header_line.split(",")]
-
-    # Parse data rows
-    data_lines = [line for line in lines[data_start:] if line.strip() and not line.strip().startswith("#")]
-    if not data_lines:
-        raise ValueError("No data rows found")
-
-    reader = csv.DictReader(data_lines, fieldnames=fieldnames)
-    rows = list(reader)
-    if not rows:
-        raise ValueError("No data rows found")
-
-    # Check columns exist
-    for col in [x_col, y_col] + ([w_col] if w_col else []):
-        if col not in fieldnames:
-            raise ValueError(f"Column '{col}' not found. Available: {fieldnames}")
-
-    # Extract columns
-    x_raw = [row[x_col] for row in rows]
-    
-    y_raw = []
-    for i, row in enumerate(rows):
-        try:
-            y_raw.append(float(row[y_col]))
-        except (ValueError, TypeError):
-            raise ValueError(
-                f"Row {i+1}, column '{y_col}': cannot convert '{row[y_col]}' to float"
-            )
-    y_raw = np.array(y_raw)
-    
-    if w_col:
-        w_raw = []
-        for i, row in enumerate(rows):
-            try:
-                w_raw.append(float(row[w_col]))
-            except (ValueError, TypeError):
-                raise ValueError(
-                    f"Row {i+1}, column '{w_col}': cannot convert '{row[w_col]}' to float"
-                )
-        w_raw = np.array(w_raw)
-    else:
-        w_raw = None
-
-    t0_utc = None
-    if time_format == "iso":
-        x, t0_utc = parse_datetime_column(x_raw)
-    elif time_format == "jd":
-        x = parse_jd_column(x_raw)
-    else:
-        raise ValueError(f"Unknown time_format: {time_format}")
-
-    # Ordinates are used as-is (magnitude scale, per AAVSO convention)
-    y = y_raw
-
-    # Weights: 1/sigma if provided, else None
-    if w_raw is not None:
-        w = 1.0 / np.maximum(w_raw, 1e-6)
-    else:
-        w = None
-
-    return x, y, w, t0_utc
 
 
 @click.command()
@@ -284,7 +87,7 @@ def find(
 
     # Run core algorithm
     try:
-        result, x0_boot = find_minimum(
+        result, x0_boot, x0_grid, sigma2 = find_minimum(
             x, y,
             pts_per_knot=pts_per_knot,
             degree=degree,
@@ -297,6 +100,7 @@ def find(
             find_peak=True,
             rng=rng,
             return_samples=True,
+            return_scan=True,
         )
     except Exception as e:
         click.echo(f"Error in algorithm: {e}", err=True)
@@ -327,24 +131,17 @@ def find(
     # Optional plot
     if plot:
         try:
+            from reflection_method import prepare_plot_data
             from reflection_method.plot import plot_all
             import matplotlib
             matplotlib.use("Agg")
             import matplotlib.pyplot as plt
-            from reflection_method import find_x0, fit_spline, combine
-            from reflection_method.core import refine_x0_minimum
 
-            # Reconstruct intermediate data
-            x0_opt, x0_grid, sigma2 = find_x0(
-                x, y, pts_per_knot=pts_per_knot, degree=degree, w=w,
-                n_scan=n_scan, x0_window=x0_window,
-                find_peak=True, parabola_window=parabola_window,
+            plot_data = prepare_plot_data(
+                x, y, w, result.x0, x0_grid, sigma2,
+                pts_per_knot, degree, parabola_window,
             )
-            spl1 = fit_spline(x, y, pts_per_knot, degree, w)
-            _, spl_sigma, fit_window_lo, fit_window_hi = refine_x0_minimum(x0_grid, sigma2, parabola_window)
-            xr = 2 * x0_opt - x
-            x_all, y_all, w_all = combine(x, y, x0_opt, w)
-            spl2 = fit_spline(x_all, y_all, 2 * pts_per_knot, degree, w_all)
+            spl1, spl2 = plot_data["spl1"], plot_data["spl2"]
 
             # Determine axis labels and units
             if time_format == "iso":
@@ -359,11 +156,12 @@ def find(
                 utc0 = None
 
             fig = plot_all(
-                x, y, spl1, xr, spl2, x0_opt, result.x0_std,
-                x0_grid, sigma2, spl_sigma, x0_boot,
+                x, y, spl1, plot_data["xr"], spl2, result.x0, result.x0_std,
+                x0_grid, sigma2, plot_data["spl_sigma"], x0_boot,
                 xlabel=xlabel, ylabel=ylabel, x_unit=x_unit,
                 invert_y=True, utc0=utc0,
-                fit_window_lo=fit_window_lo, fit_window_hi=fit_window_hi,
+                fit_window_lo=plot_data["fit_window_lo"],
+                fit_window_hi=plot_data["fit_window_hi"],
             )
             fig.savefig(plot, format=plot_format, dpi=150, bbox_inches="tight")
             plt.close(fig)

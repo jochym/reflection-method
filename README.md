@@ -207,6 +207,7 @@ from reflection_method import (
     fit_spline,        # Fit LSQ spline to data
     find_x0,           # Scan x0 to minimize σ₂
     refine_x0_minimum, # Local polynomial refinement of the σ₂ minimum
+    prepare_plot_data, # Intermediate arrays for plot_all
     bootstrap_x0,      # Residual bootstrap uncertainty
     find_minimum,      # Full pipeline
     MinimumResult,     # Result container

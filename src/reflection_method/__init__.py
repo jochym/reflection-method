@@ -20,14 +20,9 @@ from .core import (
 from .result import MinimumResult
 
 try:
-    from .plot import (
-        plot_original_spline,
-        plot_scan,
-        plot_all,
-    )
-    _PLOT_AVAILABLE = True
+    from .plot import plot_original_spline, plot_scan, plot_all
 except ImportError:
-    _PLOT_AVAILABLE = False
+    plot_original_spline = plot_scan = plot_all = None
 
 __version__ = "0.2.0"
 
@@ -42,7 +37,7 @@ __all__ = [
     "find_minimum",
 ]
 
-if _PLOT_AVAILABLE:
+if plot_all is not None:
     __all__.extend([
         "plot_original_spline",
         "plot_scan",

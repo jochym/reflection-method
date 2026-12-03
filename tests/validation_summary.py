@@ -168,7 +168,7 @@ def main():
     mu = float(np.mean(ideal_errs)); sd = float(np.std(ideal_errs, ddof=1)) if len(ideal_errs) > 1 else 0.0
     lo = mu - 3 * sd; hi = mu + 3 * sd
     in_view = ideal_errs[(ideal_errs >= lo) & (ideal_errs <= hi)]
-    ax.hist(in_view, bins=20, alpha=0.75, color="green", edgecolor="black", density=True)
+    ax.hist(in_view, bins=np.linspace(lo, hi, 21), alpha=0.75, color="green", edgecolor="black", density=True)
     ax.axvline(0, color="black", linestyle="--", alpha=0.7)
     ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
     ax.set_xlim(lo, hi)
@@ -180,7 +180,7 @@ def main():
     mu = float(np.mean(real_errs)); sd = float(np.std(real_errs, ddof=1)) if len(real_errs) > 1 else 0.0
     lo = mu - 3 * sd; hi = mu + 3 * sd
     in_view = real_errs[(real_errs >= lo) & (real_errs <= hi)]
-    ax.hist(in_view, bins=20, alpha=0.75, color="orange", edgecolor="black", density=True)
+    ax.hist(in_view, bins=np.linspace(lo, hi, 21), alpha=0.75, color="orange", edgecolor="black", density=True)
     ax.axvline(0, color="black", linestyle="--", alpha=0.7)
     ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
     ax.set_xlim(lo, hi)

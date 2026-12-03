@@ -279,7 +279,7 @@ Always inspect:
 
 ## 9. License
 
-MIT License — see LICENSE file.
+GNU General Public License v3 or later — see LICENSE file.
 
 ---
 

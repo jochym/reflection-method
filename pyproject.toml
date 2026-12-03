@@ -24,7 +24,7 @@ classifiers = [
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.7"]
-cli = ["click>=8.1"]
+cli = ["click>=8.1", "pyyaml>=6.0"]
 
 [project.scripts]
 reflection-method = "reflection_method.cli:find"

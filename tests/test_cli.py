@@ -36,6 +36,7 @@ def test_cli_find_basic():
         "--n-scan", "200",
         "--n-bootstrap", "30",  # Reduced for speed
         "--seed", "42",
+        "--format", "json",
     ])
 
     assert result.returncode == 0, f"CLI failed: {result.stderr}"
@@ -79,6 +80,7 @@ def test_cli_find_output_file(tmp_path):
         "--n-bootstrap", "20",
         "--seed", "123",
         "--output", str(output_file),
+        "--format", "json",
     ])
 
     assert result.returncode == 0, f"CLI failed: {result.stderr}"
@@ -97,12 +99,14 @@ def test_cli_reproducibility():
         str(fixture), "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
         "--time-format", "iso", "--pts-per-knot", "10", "--degree", "3",
         "--n-scan", "200", "--n-bootstrap", "20", "--seed", "999",
+        "--format", "json",
     ])
 
     result2 = run_cli([
         str(fixture), "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
         "--time-format", "iso", "--pts-per-knot", "10", "--degree", "3",
         "--n-scan", "200", "--n-bootstrap", "20", "--seed", "999",
+        "--format", "json",
     ])
 
     assert result1.returncode == 0
@@ -125,6 +129,7 @@ def test_cli_different_time_formats():
         str(fixture), "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
         "--time-format", "iso", "--pts-per-knot", "10", "--degree", "3",
         "--n-scan", "200", "--n-bootstrap", "20", "--seed", "42",
+        "--format", "json",
     ])
     assert result_iso.returncode == 0
     data_iso = json.loads(result_iso.stdout)
@@ -138,10 +143,12 @@ def test_cli_different_time_formats():
 def test_cli_csv_parse_error():
     """Test that CSV parsing errors include row and column context."""
     # Create a CSV with an invalid value in MAG column
-    csv_content = """#NAME,DATE-OBS,MAG,MAG_ERR
-V500_Peg,2026-08-08T20:00:00,12.5,0.01
-V500_Peg,2026-08-08T20:01:00,N/A,0.01
-V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
+    csv_content = (
+        "#NAME,DATE-OBS,MAG,MAG_ERR\n"
+        "V500_Peg,2026-08-08T20:00:00,12.5,0.01\n"
+        "V500_Peg,2026-08-08T20:01:00,N/A,0.01\n"
+        "V500_Peg,2026-08-08T20:02:00,12.6,0.01"
+    )
     
     with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as f:
         f.write(csv_content)
@@ -152,6 +159,7 @@ V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
             temp_path, "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
             "--time-format", "iso", "--pts-per-knot", "10", "--degree", "3",
             "--n-scan", "200", "--n-bootstrap", "10", "--seed", "42",
+            "--format", "json",
         ])
         assert result.returncode != 0
         assert "Row 2, column 'MAG': cannot convert 'N/A' to float" in result.stderr
@@ -162,10 +170,12 @@ V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
 def test_cli_csv_parse_error_weight_column():
     """Test that CSV parsing errors include row and column context for weight column."""
     # Create a CSV with an invalid value in MAG_ERR column
-    csv_content = """#NAME,DATE-OBS,MAG,MAG_ERR
-V500_Peg,2026-08-08T20:00:00,12.5,0.01
-V500_Peg,2026-08-08T20:01:00,12.6,bad
-V500_Peg,2026-08-08T20:02:00,12.7,0.01"""
+    csv_content = (
+        "#NAME,DATE-OBS,MAG,MAG_ERR\n"
+        "V500_Peg,2026-08-08T20:00:00,12.5,0.01\n"
+        "V500_Peg,2026-08-08T20:01:00,12.6,bad\n"
+        "V500_Peg,2026-08-08T20:02:00,12.7,0.01"
+    )
     
     with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as f:
         f.write(csv_content)
@@ -176,6 +186,7 @@ V500_Peg,2026-08-08T20:02:00,12.7,0.01"""
             temp_path, "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
             "--time-format", "iso", "--pts-per-knot", "10", "--degree", "3",
             "--n-scan", "200", "--n-bootstrap", "10", "--seed", "42",
+            "--format", "json",
         ])
         assert result.returncode != 0
         assert "Row 2, column 'MAG_ERR': cannot convert 'bad' to float" in result.stderr
@@ -186,10 +197,12 @@ V500_Peg,2026-08-08T20:02:00,12.7,0.01"""
 def test_cli_csv_parse_error_missing_field():
     """Test that CSV parsing errors include row and column context for missing fields (TypeError)."""
     # Create a CSV with a missing MAG value in row 2 (short row)
-    csv_content = """#NAME,DATE-OBS,MAG,MAG_ERR
-V500_Peg,2026-08-08T20:00:00,12.5,0.01
-V500_Peg,2026-08-08T20:01:00,,0.01
-V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
+    csv_content = (
+        "#NAME,DATE-OBS,MAG,MAG_ERR\n"
+        "V500_Peg,2026-08-08T20:00:00,12.5,0.01\n"
+        "V500_Peg,2026-08-08T20:01:00,,0.01\n"
+        "V500_Peg,2026-08-08T20:02:00,12.6,0.01"
+    )
     
     with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=False) as f:
         f.write(csv_content)
@@ -200,6 +213,7 @@ V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
             temp_path, "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
             "--time-format", "iso", "--pts-per-knot", "10", "--degree", "3",
             "--n-scan", "200", "--n-bootstrap", "10", "--seed", "42",
+            "--format", "json",
         ])
         assert result.returncode != 0
         # Empty string becomes None in DictReader, float(None) raises TypeError
@@ -225,6 +239,7 @@ def test_cli_rejects_invalid_error_column():
             result = run_cli([
                 temp_path, "--x-col", "DATE-OBS", "--y-col", "MAG", "--w-col", "MAG_ERR",
                 "--time-format", "iso", "--n-bootstrap", "5", "--seed", "42",
+                "--format", "json",
             ])
             assert result.returncode != 0
             assert "Row 2, column 'MAG_ERR'" in result.stderr

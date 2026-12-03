@@ -9,6 +9,11 @@ import click
 import numpy as np
 
 try:
+    import yaml
+except ImportError:
+    yaml = None
+
+try:
     from reflection_method import find_minimum
     from reflection_method.io import read_csv_file
 except ImportError:
@@ -36,6 +41,7 @@ except ImportError:
 @click.option("-o", "--output", type=click.Path(path_type=Path), default=None, help="Output JSON file (default: stdout)")
 @click.option("-p", "--plot", type=click.Path(path_type=Path), default=None, help="Save plot to file (requires [plot] extra)")
 @click.option("-F", "--plot-format", type=click.Choice(["png", "pdf", "svg"]), default="png", help="Plot format")
+@click.option("--format", type=click.Choice(["yaml", "json"]), default="yaml", help="Output format: yaml (default, human-readable) or json (machine-readable)")
 def find(
     input_file: Path,
     x_col: str,
@@ -53,6 +59,7 @@ def find(
     output: Optional[Path],
     plot: Optional[Path],
     plot_format: str,
+    format: str,
 ):
     """Find an eclipse minimum in a light curve using the reflection method.
 
@@ -120,13 +127,40 @@ def find(
         "n_scan_boot": n_scan_boot,
     }
 
-    # Write JSON
-    json_str = json.dumps(out_dict, indent=2)
+    # Convert numpy types to native Python for clean YAML/JSON
+    def _to_native(obj):
+        if isinstance(obj, dict):
+            return {k: _to_native(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_to_native(v) for v in obj]
+        if isinstance(obj, (np.integer, np.floating)):
+            return obj.item()
+        if isinstance(obj, np.ndarray):
+            return obj.tolist()
+        if isinstance(obj, np.bool_):
+            return bool(obj)
+        if isinstance(obj, np.datetime64):
+            return str(obj)
+        if isinstance(obj, np.str_):
+            return str(obj)
+        return obj
+
+    out_dict = _to_native(out_dict)
+
+    # Write output in requested format
+    if format == "json":
+        out_str = json.dumps(out_dict, indent=2)
+    else:
+        if yaml is None:
+            click.echo("Error: PyYAML not installed. Install with 'pip install pyyaml' or use --format json", err=True)
+            sys.exit(1)
+        out_str = yaml.dump(out_dict, default_flow_style=False, sort_keys=False, indent=2)
+
     if output:
-        output.write_text(json_str)
+        output.write_text(out_str)
         click.echo(f"Result written to {output}", err=True)
     else:
-        click.echo(json_str)
+        click.echo(out_str)
 
     # Optional plot
     if plot:

@@ -68,19 +68,31 @@ sampled data, without folding the light curve.
 
 ## Installation
 
+The package is not yet published to PyPI. Install directly from GitHub:
+
 ```bash
 # Core library only (numpy, scipy)
-pip install reflection-method
+pip install git+https://github.com/jochym/reflection-method.git
 
 # With plotting (matplotlib)
-pip install "reflection-method[plot]"
+pip install "git+https://github.com/jochym/reflection-method.git[plot]"
 
 # With CLI (click)
-pip install "reflection-method[cli]"
+pip install "git+https://github.com/jochym/reflection-method.git[cli]"
 
 # Full
-pip install "reflection-method[plot,cli]"
+pip install "git+https://github.com/jochym/reflection-method.git[plot,cli]"
 ```
+
+### From source (development)
+
+```bash
+git clone https://github.com/jochym/reflection-method.git
+cd reflection-method
+pip install -e ".[plot,cli]"
+```
+
+A PyPI release will be available after the first tagged release (see [Release Process](#release-process)).
 
 ## Quickstart
 
@@ -284,6 +296,18 @@ Pass `rng=np.random.default_rng(seed)` to `find_minimum` or `bootstrap_x0`.
 Optional:
 - matplotlib ≥ 3.7 (`[plot]` extra)
 - click ≥ 8.1 (`[cli]` extra)
+
+
+
+## Release Process
+
+Releases are automated via GitHub Actions:
+
+1. Tag a release: `git tag v0.2.1 && git push origin v0.2.1`
+2. GitHub Actions builds the package and publishes to PyPI via trusted publishing
+3. The release appears on [PyPI](https://pypi.org/project/reflection-method/) and [GitHub Releases](https://github.com/jochym/reflection-method/releases)
+
+The workflow uses [trusted publishing](https://docs.pypi.org/trusted-publishers/) - no API tokens needed.
 
 ## License
 

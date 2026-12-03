@@ -1,0 +1,15 @@
+{
+  "regime": "uniform",
+  "tag": "uniform_outlier_003",
+  "x0_true": 50.0,
+  "x0_est": 49.49105862815472,
+  "err": -0.5089413718452818,
+  "x0_std": 0.11654043126455202,
+  "x0_lo": 49.362567847922584,
+  "x0_hi": 49.59106461627075,
+  "sigma_min": 0.019147580538181837,
+  "n_points": 100,
+  "n_bootstrap": 60,
+  "n_points_trial": 100,
+  "covered_true": false
+}

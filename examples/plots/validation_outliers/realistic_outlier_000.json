@@ -1,0 +1,15 @@
+{
+  "regime": "realistic",
+  "tag": "realistic_outlier_000",
+  "x0_true": 50.0,
+  "x0_est": 102.51687713736878,
+  "err": 52.51687713736878,
+  "x0_std": 24.29819364141577,
+  "x0_lo": 49.97630435901427,
+  "x0_hi": 102.57317086269515,
+  "sigma_min": 0.04608331267113927,
+  "n_points": 100,
+  "n_bootstrap": 60,
+  "n_points_trial": 100,
+  "covered_true": true
+}

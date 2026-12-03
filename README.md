@@ -338,6 +338,16 @@ numbers) as `examples/plots/validation_summary.png` + `.json` measuring:
 - **Calibration ratio**: empirical std vs mean reported bootstrap std (1.0 = calibrated)
 - **CI coverage**: how often the true minimum falls within the reported 68% CI
 - **RMSE**: root-mean-square error
+- **n_outliers**: trial-level outliers removed from the histogram/statistics
+
+Trial-level outliers in the estimated minimum are removed *from the histogram
+and summary statistics* with a robust **MAD** rule (`|x - median| > k * sigma_MAD`,
+k=3, scaled MAD, IQR fallback); `+/-sigma` lines are computed from trials;
+histograms show shaded `+/-mean reported std` and `+/-std of reported std`
+bands. Excluded trials are **not discarded silently**: each is saved with its
+data, result and a library-produced diagnostic figure under
+`examples/plots/validation_outliers/`, and counted in `n_outliers`;
+unfiltered `*_full` values are kept in the JSON.
 
 
 Current results (measured, not invented) show the bootstrap CIs **undercover**:

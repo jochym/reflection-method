@@ -190,7 +190,7 @@ reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \
     -p v500_result.png
 ```
 
-Or with YAML output (default, human-readable):
+YAML output (default, human-readable):
 
 ```bash
 reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \

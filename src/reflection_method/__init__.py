@@ -25,7 +25,7 @@ try:
 except ImportError:
     plot_original_spline = plot_scan = plot_all = None
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 __all__ = [
     "MinimumResult",

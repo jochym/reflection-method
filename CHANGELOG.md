@@ -4,6 +4,18 @@ This file records every change on `main` after version 0.2.0 that can affect
 code importing this package. Backward compatibility is **not** guaranteed at
 this stage: each breaking change is marked as such, with the replacement API.
 
+## Unreleased
+
+- Removed the remaining exact float equality assertions from the tests; grid
+  bounds, seeded reproducibility and CLI JSON values now use explicit
+  tolerances.
+- Added `tests/test_docs_examples.py`, a full pipeline run that produces the
+  4-panel diagnostic figure embedded in the README. Set
+  `REFLECTION_WRITE_DOCS=1` when running it to refresh the committed image in
+  `examples/plots/`.
+- README and notebook examples now follow the tested `return_scan` /
+  `prepare_plot_data` path; stale CLI time formats in the notebook were fixed.
+
 Released as `0.2.1`. Despite the patch version, this release contains
 breaking API and behaviour changes; dependent projects should follow the
 migration checklist below before upgrading.

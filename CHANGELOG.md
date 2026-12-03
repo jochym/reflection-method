@@ -7,11 +7,20 @@ this stage: each breaking change is marked as such, with the replacement API.
 ## Unreleased
 
 - Added `x0_initial_guess` to `find_minimum` (forwarded to `find_x0`) and to
-  `bootstrap_x0` (per-iteration scan center). Default `None` keeps the coarse-
-  spline-argmin initial guess. **Note:** the initial guess is NOT the raw
-  smallest measured value; it is `argmin`/`argmax` of a coarse fitted spline.
-  A narrow `x0_window` scan around a wing-minimum guess can miss the true
-  minimum; supplying a good `x0_initial_guess` recovers it.
+  `bootstrap_x0` (per-iteration scan center).
+- Added `initial_guess_method` to `find_x0`, `find_minimum`, `bootstrap_x0`:
+  `"data"` (**default**) uses the lowest measured `y` point (highest when
+  `find_peak`) and averages its abscissa with its two adjacent points in
+  time; `"spline"` uses `argmin`/`argmax` of a coarse fitted spline
+  (the previous behaviour). An explicit `x0_initial_guess` overrides the
+  method. **Bug fix:** a spline argmin could land on a noisy/gapped wing,
+  and a narrow `x0_window` scan around it would miss the true minimum;
+  `"data"` fixes this. The initial guess is NOT simply the raw smallest
+  measured value.
+- **Reproducibility note:** pooled `w=None` resampling is unchanged, but
+  matching old published numbers bit-for-bit additionally requires
+  `initial_guess_method="spline"`, since the default guessing method changed.
+  Backward compatibility is not guaranteed at this stage.
 
 - Removed the remaining exact float equality assertions from the tests; grid
   bounds, seeded reproducibility and CLI JSON values now use explicit

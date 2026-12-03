@@ -383,14 +383,19 @@ class TestBootstrapX0:
         assert x0_lo <= 0.5 <= x0_hi
 
     def test_pooled_bootstrap_without_weights_is_unchanged(self):
-        """The w=None path must reproduce published results across platforms."""
+        """w=None + spline guess reproduces published results across platforms.
+
+        The pooled (w=None) resampling is unchanged; reproducing the old
+        numbers bit-for-bit additionally requires initial_guess_method='spline'
+        since the default initial guess is now raw-data ('data').
+        """
         x, y = make_synthetic_eclipsing(200, seed=12, noise=0.005)
-        x0_opt, _, _ = find_x0(x, y, n_scan=200)
+        x0_opt, _, _ = find_x0(x, y, n_scan=200, initial_guess_method="spline")
         spl1 = fit_spline(x, y, pts_per_knot=10, degree=3)
 
         *_, samples = bootstrap_x0(
             x, y, x0_opt, spl1, 10, 3, None, 10, 50, 0.1,
-            np.random.default_rng(42), True,
+            np.random.default_rng(42), True, initial_guess_method="spline",
         )
 
         expected = np.array([

@@ -103,7 +103,7 @@ sorted by abscissa.
 - **Returns**: `(x_all, y_all, w_all)` tuple of sorted arrays; `w_all` is
   `None` if `w` is `None`.
 
-### `find_x0(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, x0_initial_guess=None, find_peak=False, parabola_window=0.05)`
+### `find_x0(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, x0_initial_guess=None, find_peak=False, parabola_window=0.05, initial_guess_method='data')`
 
 Scan trial reflection points to locate the minimum of σ₂(x₀). The σ₂ curve
 is evaluated on a grid centered on an initial guess (by default the minimum
@@ -148,7 +148,7 @@ Build the intermediate arrays consumed by `plot_all`: `spl1`, `spl2`, `xr`,
 `sigma2` from the main scan (obtained with `find_minimum(return_scan=True)`)
 so the plot reflects the reported fit instead of a second scan.
 
-### `bootstrap_x0(x, y, x0_opt, spl1, pts_per_knot, degree, w, n_bootstrap=60, n_scan_boot=80, x0_window=0.1, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, ci_calibration_factor=1.0, x0_initial_guess=None)`
+### `bootstrap_x0(x, y, x0_opt, spl1, pts_per_knot, degree, w, n_bootstrap=60, n_scan_boot=80, x0_window=0.1, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, ci_calibration_factor=1.0, x0_initial_guess=None, initial_guess_method='data')`
 
 Estimate the uncertainty of `x0` via **residual bootstrap**: residuals from
 the initial spline fit are resampled with replacement and added to the fit;
@@ -173,7 +173,7 @@ iteration's minimum is refined with the same local polynomial fit as
   and the 16th/84th percentiles. With `return_samples=True` a fourth
   element `x0_boot` (the raw estimates, length `n_bootstrap`) is appended.
 
-### `find_minimum(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, n_bootstrap=60, n_scan_boot=80, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, return_scan=False, x0_initial_guess=None)`
+### `find_minimum(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, n_bootstrap=60, n_scan_boot=80, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, return_scan=False, x0_initial_guess=None, initial_guess_method='data')`
 
 Full pipeline: runs `find_x0`, then `bootstrap_x0`, and packages the result
 in a `MinimumResult`.

@@ -345,6 +345,22 @@ def refine_x0_minimum(
     return float(x0_grid[idx_min]), _CenteredPoly1D(np.array([0.0, 0.0, float(np.median(sigma2))]), 0.0), window_lo, window_hi
 
 
+def initial_guess_from_data(x: np.ndarray, y: np.ndarray, find_peak: bool = False) -> float:
+    """Initial guess from raw data: extremal point + two neighbours, mean time.
+
+    Sorts by abscissa, finds the lowest ``y`` (or highest when ``find_peak``),
+    then returns the **mean abscissa of that point and its two adjacent
+    points** (clamped at the ends). More robust than a spline argmin on noisy
+    or gapped data, which can pick a wing.
+    """
+    order = np.argsort(x, kind="stable")
+    xs = np.asarray(x, dtype=float)[order]
+    ys = np.asarray(y, dtype=float)[order]
+    k = int(np.argmax(ys)) if find_peak else int(np.argmin(ys))
+    idx = sorted({max(0, k - 1), k, min(len(xs) - 1, k + 1)})
+    return float(np.mean(xs[idx]))
+
+
 def find_x0(
     x: np.ndarray,
     y: np.ndarray,
@@ -356,6 +372,7 @@ def find_x0(
     x0_initial_guess: Optional[float] = None,
     find_peak: bool = False,
     parabola_window: float = 0.05,
+    initial_guess_method: str = "data",
 ) -> tuple[float, np.ndarray, np.ndarray]:
     """Scan trial reflection points to find the minimum of σ₂(x₀).
 
@@ -386,13 +403,19 @@ def find_x0(
     find_peak : bool, optional
         If True, the eclipsing feature is a *peak* (maximum) of ``y`` rather
         than a dip — as when working directly in magnitudes, where the eclipse
-        minimum is the largest magnitude. The initial guess for the scan is
-        then the maximum of the initial spline instead of the minimum.
-        Default False.
+        minimum is the largest magnitude. The initial guess then uses the
+        highest ``y`` (``"data"``) or spline maximum (``"spline"``) instead of
+        the lowest. Default False.
     x0_initial_guess : float or None, optional
-        Initial guess for the minimum location. If None (default), the minimum
-        (or maximum when ``find_peak=True``) of a coarse spline fit to the
-        original data is used (evaluated on a 2001-point grid).
+        Initial guess for the minimum location. If None (default), it is
+        computed from ``initial_guess_method``; an explicit value overrides
+        the method.
+    initial_guess_method : str, optional
+        How to compute the initial guess when ``x0_initial_guess`` is None:
+        ``"data"`` (default) uses the lowest measured ``y`` point (highest
+        when ``find_peak=True``) and averages its abscissa with its two
+        adjacent points; ``"spline"`` uses the argmin/argmax of a coarse
+        spline fit evaluated on a 2001-point grid.
     parabola_window : float, optional
         Fraction of the scan range to use for polynomial refinement around the
         grid minimum. Default 0.05 (5% of scan range). Must be positive.
@@ -436,16 +459,20 @@ def find_x0(
     >>> x0_opt, x0_grid, sigma2 = find_x0(phase, flux, pts_per_knot=10, n_scan=200)
     >>> print(f"Minimum at x0 = {x0_opt:.4f}")
     """
-    # Initial spline on original data
-    spl1 = fit_spline(x, y, pts_per_knot, degree, w)
-
     xmin, xmax = float(x.min()), float(x.max())
     if x0_initial_guess is None:
-        x_fine = np.linspace(xmin, xmax, 2001)
-        if find_peak:
-            x0_initial_guess = float(x_fine[int(np.argmax(spl1(x_fine)))])
+        if initial_guess_method == "spline":
+            # Initial spline on original data
+            spl1 = fit_spline(x, y, pts_per_knot, degree, w)
+            x_fine = np.linspace(xmin, xmax, 2001)
+            if find_peak:
+                x0_initial_guess = float(x_fine[int(np.argmax(spl1(x_fine)))])
+            else:
+                x0_initial_guess = float(x_fine[int(np.argmin(spl1(x_fine)))])
+        elif initial_guess_method == "data":
+            x0_initial_guess = initial_guess_from_data(x, y, find_peak)
         else:
-            x0_initial_guess = float(x_fine[int(np.argmin(spl1(x_fine)))])
+            raise ValueError(f"Unknown initial_guess_method: {initial_guess_method}")
 
     window_width = x0_window * (xmax - xmin)
     lo = max(xmin, x0_initial_guess - window_width / 2)
@@ -483,6 +510,7 @@ def bootstrap_x0(
     parabola_window: float = 0.05,
     ci_calibration_factor: float = 1.0,
     x0_initial_guess: Optional[float] = None,
+    initial_guess_method: str = "data",
 ) -> tuple[float, float, float] | tuple[float, float, float, np.ndarray]:
     """Estimate uncertainty of x0 via residual bootstrap.
 
@@ -538,13 +566,24 @@ def bootstrap_x0(
         (e.g. for plotting the bootstrap distribution). Default False.
     x0_initial_guess : float or None, optional
         If given, used as the per-iteration scan center instead of re-deriving
-        the minimum (or maximum) of a coarse spline on each bootstrap sample.
-        Must match the value passed to ``find_x0``. Default None.
+        it on each bootstrap sample. Must match the value passed to
+        ``find_x0``. Default None.
+    initial_guess_method : str, optional
+        Per-iteration center method when ``x0_initial_guess`` is None:
+        ``"data"`` (default) uses the lowest ``y_boot`` point (highest when
+        ``find_peak``) and its two neighbours; ``"spline"`` uses the
+        argmin/argmax of a spline fit to ``y_boot``. Must match ``find_x0``.
     x0_initial_guess : float or None, optional
-        Initial guess for the minimum. If None (default), a coarse spline fit
-        to the original data supplies it (spline argmin/argmax, not the raw
-        smallest measured value). When given, it is used for the main scan and
-        as the per-iteration scan center in the bootstrap. Default None.
+        Initial guess for the minimum. If None (default), it is computed per
+        ``initial_guess_method``; an explicit value overrides the method and
+        is used for the main scan and as the per-iteration bootstrap center.
+        Default None.
+    initial_guess_method : str, optional
+        ``"data"`` (default) or ``"spline"``. ``"data"`` uses the lowest
+        measured ``y`` (highest when ``find_peak``) and averages its abscissa
+        with its two adjacent points; ``"spline"`` uses argmin/argmax of a
+        coarse spline fit. The initial guess is NOT simply the raw smallest
+        measured value.
     ci_calibration_factor : float, optional
         Factor to multiply the bootstrap standard error and CI bounds by.
         The bootstrap CIs are known to undercover (empirically ~30% vs 68%
@@ -609,17 +648,20 @@ def bootstrap_x0(
             # Wild bootstrap: each point keeps its own residual magnitude.
             signs = rng.integers(0, 2, n) * 2 - 1
             y_boot = spl1(x) + residuals * signs
-        spl_boot = fit_spline(x, y_boot, pts_per_knot, degree, w)
-
-        # Coarse scan for this bootstrap sample
+        # Coarse scan center for this bootstrap sample
         if x0_initial_guess is not None:
             center = float(x0_initial_guess)
-        else:
+        elif initial_guess_method == "spline":
+            spl_boot = fit_spline(x, y_boot, pts_per_knot, degree, w)
             x_fine = np.linspace(xmin, xmax, 1001)
             if find_peak:
                 center = float(x_fine[int(np.argmax(spl_boot(x_fine)))])
             else:
                 center = float(x_fine[int(np.argmin(spl_boot(x_fine)))])
+        elif initial_guess_method == "data":
+            center = initial_guess_from_data(x, y_boot, find_peak)
+        else:
+            raise ValueError(f"Unknown initial_guess_method: {initial_guess_method}")
         lo = max(xmin, center - window_width / 2)
         hi = min(xmax, center + window_width / 2)
 
@@ -723,6 +765,7 @@ def find_minimum(
     return_scan: bool = False,
     ci_calibration_factor: float = 1.0,
     x0_initial_guess: Optional[float] = None,
+    initial_guess_method: str = "data",
 ) -> MinimumResult | tuple[MinimumResult, np.ndarray] | tuple:
     """Full pipeline: find the light-curve minimum and its uncertainty.
 
@@ -832,6 +875,7 @@ def find_minimum(
         find_peak=find_peak,
         parabola_window=parabola_window,
         x0_initial_guess=x0_initial_guess,
+        initial_guess_method=initial_guess_method,
     )
 
     # Initial spline for bootstrap
@@ -845,6 +889,7 @@ def find_minimum(
         parabola_window=parabola_window,
         ci_calibration_factor=ci_calibration_factor,
         x0_initial_guess=x0_initial_guess,
+        initial_guess_method=initial_guess_method,
     )
 
     sigma_min = float(np.min(sigma2))

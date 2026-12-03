@@ -124,7 +124,7 @@ def plot_original_spline(
     else:
         ax.set_xlabel(f"{xlabel} [{x_unit}]" if x_unit else xlabel)
     ax.set_ylabel(ylabel)
-    ax.set_title(f"Light curve and original spline with x₀: {x0_label}")
+    ax.set_title(f"Light curve and original spline with x₀: {x0_label} (minimum)")
     ax.legend(loc="lower left", framealpha=0.7)
     ax.grid(True, alpha=0.3)
 
@@ -384,7 +384,7 @@ def plot_all(
     else:
         ax_main.set_xlabel(f"{xlabel} [{x_unit}]" if x_unit else xlabel)
     ax_main.set_ylabel(ylabel)
-    ax_main.set_title(f"Reflected light curve; {x0_label}")
+    ax_main.set_title(f"Reflected light curve; {x0_label} (minimum)")
     ax_main.legend(loc="upper center", fontsize=8, framealpha=0.7)
     ax_main.grid(True, alpha=0.3)
 

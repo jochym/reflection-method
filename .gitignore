@@ -41,3 +41,8 @@ htmlcov/
 *.pdf
 *.svg
 eclipsing_minimum.png
+
+# Except committed documentation plots
+!examples/plots/*.png
+!examples/plots/*.pdf
+!examples/plots/*.svg

@@ -392,52 +392,48 @@ def plot_all(
         ax_main.invert_yaxis()
 
     # --- Panel 2: σ₂ ---
-    # Show ONLY the fitted window points (those used for polynomial refinement).
-    # Points outside the fitted window are irrelevant for the minimum refinement
-    # and their deviation from the fit is expected/meaningless.
+    # Show fitted window points; X-limits match histogram (±3σ) for direct comparison.
     x0_rel = x0_grid - x0_opt
+    xlim_lo, xlim_hi = -3 * x0_std, 3 * x0_std
 
     if fit_window_lo is not None and fit_window_hi is not None:
         in_fit = (x0_grid >= fit_window_lo) & (x0_grid <= fit_window_hi)
-        x_fit_rel = x0_rel[in_fit]
-        sigma2_fit = sigma2[in_fit]
-
-        ax_sigma.plot(x_fit_rel, sigma2_fit, 'o',
+        ax_sigma.plot(x0_rel[in_fit], sigma2[in_fit], 'o',
                       label="σ₂(x₀) — fitted window",
                       color="mediumseagreen", markersize=4, alpha=0.9, linewidth=0)
+        # Show other scan points in background within ±3σ
+        in_view = (x0_rel >= xlim_lo) & (x0_rel <= xlim_hi)
+        ax_sigma.plot(x0_rel[in_view & ~in_fit], sigma2[in_view & ~in_fit], 'o',
+                      label="σ₂(x₀) — other scan points",
+                      color="lightgrey", markersize=3, alpha=0.4, linewidth=0)
 
         fit_lo_rel = fit_window_lo - x0_opt
         fit_hi_rel = fit_window_hi - x0_opt
         xs_fit_rel = np.linspace(fit_lo_rel, fit_hi_rel, 300)
         ax_sigma.plot(xs_fit_rel, spl_sigma(xs_fit_rel + x0_opt),
                       label="polynomial fit to σ₂", color="darkgreen", linestyle="-", linewidth=1.5)
-
-        # X-limits: fitted window with small padding
-        pad = 0.05 * (fit_hi_rel - fit_lo_rel)
-        ax_sigma.set_xlim(fit_lo_rel - pad, fit_hi_rel + pad)
-
-        # Y-limits from fitted window points with 10% padding
-        sigma_min = float(sigma2_fit.min())
-        sigma_max = float(sigma2_fit.max())
     else:
-        # Fallback: show all if no window info
-        ax_sigma.plot(x0_rel, sigma2, 'o', label="σ₂(x₀)",
+        in_view = (x0_rel >= xlim_lo) & (x0_rel <= xlim_hi)
+        ax_sigma.plot(x0_rel[in_view], sigma2[in_view], 'o', label="σ₂(x₀)",
                       color="mediumseagreen", markersize=3, alpha=0.7, linewidth=0)
-        xs_fit_rel = np.linspace(x0_rel[0], x0_rel[-1], 300)
+        xs_fit_rel = np.linspace(xlim_lo, xlim_hi, 300)
         ax_sigma.plot(xs_fit_rel, spl_sigma(xs_fit_rel + x0_opt),
                       label="polynomial fit to σ₂", color="darkgreen", linestyle="-", linewidth=1.5)
-        ax_sigma.set_xlim(x0_rel[0], x0_rel[-1])
-
-        sigma_min = float(sigma2.min())
-        sigma_max = float(sigma2.max())
 
     ax_sigma.axvline(0, color="red", linewidth=1.5)
 
+    # X-limits match histogram (±3σ)
+    ax_sigma.set_xlim(xlim_lo, xlim_hi)
+
+    # Y-limits from points within ±3σ with 10% padding
+    in_view = (x0_rel >= xlim_lo) & (x0_rel <= xlim_hi)
+    sigma_min = float(sigma2[in_view].min())
+    sigma_max = float(sigma2[in_view].max())
     y_pad = 0.1 * (sigma_max - sigma_min) if sigma_max > sigma_min else 0.01
     ax_sigma.set_ylim(sigma_min - y_pad, sigma_max + y_pad)
 
     ax_sigma.set_ylabel("σ₂")
-    ax_sigma.set_title("σ₂(x₀) scan — fitted window")
+    ax_sigma.set_title("σ₂(x₀) scan")
     ax_sigma.legend(fontsize=8, framealpha=0.7)
     ax_sigma.grid(True, alpha=0.3)
     ax_sigma.tick_params(labelbottom=False)

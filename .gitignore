@@ -42,7 +42,9 @@ htmlcov/
 *.svg
 eclipsing_minimum.png
 !examples/plots/*.png
-!examples/plots/validation_outliers/*.png
+
+# Local-only validation diagnostics (not committed)
+examples/plots/validation_outliers/
 
 # Except committed documentation plots
 !examples/plots/*.png

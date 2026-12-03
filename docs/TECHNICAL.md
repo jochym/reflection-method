@@ -85,7 +85,12 @@ This residual bootstrap preserves the noise structure while reflecting the uncer
 
 ### 3.2 Scanning Procedure
 
-1. **Initial guess:** Minimum of coarse spline fit to original data (2001-point grid).
+1. **Initial guess:** With `initial_guess_method="data"` (default), the
+   lowest measured `y` point (highest when `find_peak`) with its two adjacent
+   points, mean abscissa; or with `"spline"`, argmin/argmax of a coarse
+   spline fit (2001-point grid). An explicit `x0_initial_guess` overrides.
+   A spline argmin can pick a noisy wing and a narrow scan window then miss
+   the true minimum.
 2. **Window:** `± x0_window * (xmax - xmin)` around guess (default 10% of range).
 3. **Grid:** `n_scan` points (default 200) linearly spaced in window.
 4. **Refinement:** A local polynomial fit to the `σ₂(x₀)` grid.

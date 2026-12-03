@@ -38,7 +38,7 @@ except ImportError:
 @click.option("-b", "--n-bootstrap", default=60, type=int, help="Bootstrap iterations")
 @click.option("-B", "--n-scan-boot", default=80, type=int, help="Scan resolution per bootstrap iteration")
 @click.option("-s", "--seed", default=None, type=int, help="Random seed for reproducibility")
-@click.option("-o", "--output", type=click.Path(path_type=Path), default=None, help="Output JSON file (default: stdout)")
+@click.option("-o", "--output", type=click.Path(path_type=Path), default=None, help="Output file (default: stdout; format set by --format)")
 @click.option("-p", "--plot", type=click.Path(path_type=Path), default=None, help="Save plot to file (requires [plot] extra)")
 @click.option("-F", "--plot-format", type=click.Choice(["png", "pdf", "svg"]), default="png", help="Plot format")
 @click.option("--format", type=click.Choice(["yaml", "json"]), default="yaml", help="Output format: yaml (default, human-readable) or json (machine-readable)")
@@ -68,7 +68,7 @@ def find(
     Reads a CSV file (AAVSO-style extended format with a # comment header is
     supported) and runs the reflection method via reflection_method.
     find_minimum with find_peak=True (an eclipse is a maximum of the
-    magnitude light curve). Prints a JSON report with the minimum location
+    magnitude light curve). Prints a YAML or JSON report with the minimum location
     and its uncertainties. An optional diagnostic plot can be written with
     --plot (requires the [plot] extra).
 

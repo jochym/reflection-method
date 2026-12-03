@@ -618,10 +618,11 @@ def bootstrap_x0(
     realistic data). This is an empirical correction, not a theoretical fix.
 
     The per-iteration scan uses a coarser grid (``n_scan_boot``) and the same
-    window fraction ``x0_window``. The initial guess for each bootstrap
-    iteration is the minimum of a coarse spline fit to the bootstrap sample.
-    Each iteration's minimum is refined with the same local polynomial fit as
-    in :func:`find_x0`.
+    window fraction ``x0_window``. The per-iteration scan center uses
+    ``initial_guess_method`` (default ``"data"``: lowest ``y_boot`` plus two
+    neighbours; ``"spline"``: argmin/argmax of a spline fit to the bootstrap
+    sample), unless ``x0_initial_guess`` is given. Each iteration's minimum is
+    refined with the same local polynomial fit as in :func:`find_x0`.
 
     For reproducibility, pass a seeded generator:
     ``rng = np.random.default_rng(42)``.

@@ -222,9 +222,11 @@ reflection-method tests/fixtures/V500_Peg_2461261_2026-08-08_G.aavso.txt \
 | `--n-bootstrap` | `-b` | `60` | Bootstrap iterations |
 | `--n-scan-boot` | `-B` | `80` | Scan resolution per bootstrap iteration |
 | `--seed` | `-s` | (none) | Random seed for reproducibility |
-| `--output`, `-o` | — | stdout | Output JSON file |
+| `--output`, `-o` | — | stdout | Output file (format set by `--format`) |
 | `--plot` | `-p` | (none) | Save 4-panel plot to file |
 | `--plot-format` | `-F` | `png` | `png`, `pdf`, `svg` |
+| `--format` | — | `yaml` | `yaml` (human-readable) or `json` (machine-readable) |
+| `--conservative-ci` | — | off | Inflate CIs ~2.4× to compensate for known bootstrap undercoverage; factor is scenario-dependent (see `validation_summary.json`) |
 
 **Output YAML (default) includes:**
 
@@ -344,19 +346,34 @@ Trial-level outliers in the estimated minimum are removed *from the histogram
 and summary statistics* with a robust **MAD** rule (`|x - median| > k * sigma_MAD`,
 k=3, scaled MAD, IQR fallback); `+/-sigma` lines are computed from trials;
 histograms show shaded `+/-mean reported std` and `+/-std of reported std`
-bands. Excluded trials are **not discarded silently**: each is saved with its
-data, result and a library-produced diagnostic figure under
-`examples/plots/validation_outliers/`, and counted in `n_outliers`;
-unfiltered `*_full` values are kept in the JSON.
+bands; a text column under each histogram lists the measured metrics. Excluded
+trials are **not discarded silently**: each is saved with its data, result and
+a library-produced diagnostic figure under `examples/plots/validation_outliers/`
+(**local diagnostics, not committed to git**), and counted in `n_outliers`;
+unfiltered `*_full` values are kept in `validation_summary.json`.
 
+**Initial guess:** `initial_guess_method="data"` is the default — the lowest
+measured `y` (highest when `find_peak`) plus its two adjacent points, mean
+time — which removes the earlier spline-wing initial-guess failure and
+noticeably reduces outliers. `"spline"` restores the previous spline-argmin
+guess; an explicit `x0_initial_guess` overrides.
 
-Current results (measured, not invented) show the bootstrap CIs **undercover**:
-on a known-truth synthetic curve the 68% CI contains the truth ~48% of the time
-with uniform sampling and ~21% under realistic conditions (non-uniform sampling,
-per-point error, gaps); reported uncertainties are 2-7x smaller than the actual
-scatter. This is a known limitation of the residual bootstrap. A `--conservative-ci`
-flag inflates CIs ~2.4x as a pragmatic heuristic; the correct factor is
-scenario-dependent (see the generated `validation_summary.json`).
+**Current results** (measured, not invented; n=80 trials per regime):
+
+| regime | n_outliers | bias | sigma_err | mean reported sigma | calibration ratio | CI coverage | RMSE |
+|---|---|---|---|---|---|---|---|
+| uniform, no gaps | 4 | 0.045 | 0.239 (cleaned 0.199) | 0.104 | ~1.9 | ~0.50 | 0.207 |
+| realistic | 3 | 0.099 | 1.53 (cleaned 1.35) | 0.458 | ~3.0 | ~0.26 | 1.35 |
+
+The bootstrap CIs **undercover**: on a known-truth synthetic curve the 68% CI
+contains the truth ~50% of the time with uniform sampling and ~26% under
+realistic conditions (non-uniform sampling, per-point error, gaps); reported
+uncertainties are ~2-3x smaller than the actual scatter (not 2-7x). The new
+`initial_guess_method="data"` fixes the *point-estimate* wing failure, but does
+**not** make CIs honestly calibrated. This is a known limitation of the
+residual bootstrap. A `--conservative-ci` flag inflates CIs ~2.4x as a
+pragmatic heuristic; the correct factor is scenario-dependent (see the
+generated `validation_summary.json`).
 
 Concentration around the minimum is **not** the tested issue; the realistic
 variations are non-uniform time sampling, per-point measurement error, and
@@ -365,7 +382,7 @@ missing segments.
 Run the validation locally:
 
 ```bash
-python tests/validation_summary.py  # generates examples/plots/validation_summary.png + .json
+python tests/validation_summary.py  # generates examples/plots/validation_summary.png + .json + local validation_outliers/
 ```
 
 ![Validation summary](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/validation_summary.png)

@@ -106,18 +106,22 @@ sorted by abscissa.
 ### `find_x0(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, x0_initial_guess=None, find_peak=False, parabola_window=0.05, initial_guess_method='data')`
 
 Scan trial reflection points to locate the minimum of σ₂(x₀). The σ₂ curve
-is evaluated on a grid centered on an initial guess (by default the minimum
-— or the maximum when `find_peak=True` — of a coarse spline fit to the data)
-and spanning `x0_window * (xmax - xmin)`. The minimum is refined with a
-local polynomial fit to σ₂(x₀) (see `refine_x0_minimum` below).
+is evaluated on a grid centered on an initial guess and spanning
+`x0_window * (xmax - xmin)`. The minimum is refined with a local polynomial
+fit to σ₂(x₀) (see `refine_x0_minimum` below).
 
 - **Parameters**: `n_scan` — grid resolution (default 200);
   `x0_window` — scan window as a fraction of the x-range (default 0.1);
   `x0_initial_guess` — optional explicit initial guess (default None);
   `find_peak` — if True, the feature is a *maximum* of `y` (e.g. an eclipse
-  on a magnitude scale) and the initial guess uses the spline maximum
-  instead of the minimum (default False); `parabola_window` — fit window for
-  the polynomial refinement as a fraction of the scan range (default 0.05).
+  on a magnitude scale) and the initial guess uses the highest `y`
+  (`"data"`) or spline maximum (`"spline"`) instead of the lowest
+  (default False); `parabola_window` — fit window for the polynomial
+  refinement as a fraction of the scan range (default 0.05);
+  `initial_guess_method` — `"data"` (default) uses the lowest measured `y`
+  (highest when `find_peak`) and averages its abscissa with its two adjacent
+  points; `"spline"` uses argmin/argmax of a coarse spline fit. Not the raw
+  smallest measured value alone.
 - **Returns**: `(x0_opt, x0_grid, sigma2_grid)` — refined minimum, scan
   grid, and σ₂ values at each grid point.
 
@@ -173,7 +177,7 @@ iteration's minimum is refined with the same local polynomial fit as
   and the 16th/84th percentiles. With `return_samples=True` a fourth
   element `x0_boot` (the raw estimates, length `n_bootstrap`) is appended.
 
-### `find_minimum(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, n_bootstrap=60, n_scan_boot=80, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, return_scan=False, x0_initial_guess=None, initial_guess_method='data')`
+### `find_minimum(x, y, pts_per_knot=10, degree=3, w=None, n_scan=200, x0_window=0.1, n_bootstrap=60, n_scan_boot=80, rng=None, return_samples=False, find_peak=False, parabola_window=0.05, return_scan=False, x0_initial_guess=None, initial_guess_method='data', ci_calibration_factor=1.0)`
 
 Full pipeline: runs `find_x0`, then `bootstrap_x0`, and packages the result
 in a `MinimumResult`.
@@ -281,9 +285,11 @@ reflection-method DATA.csv \
 | `--n-bootstrap` | `-b` | `60` | Bootstrap iterations |
 | `--n-scan-boot` | `-B` | `80` | Bootstrap scan resolution |
 | `--seed` | `-s` | (none) | Random seed for reproducibility |
-| `--output`, `-o` | — | stdout | Output JSON file |
+| `--output`, `-o` | — | stdout | Output file (format set by `--format`) |
 | `--plot` | `-p` | (none) | Save 4-panel plot to file |
 | `--plot-format` | `-F` | `png` | `png`, `pdf`, `svg` |
+| `--format` | — | `yaml` | `yaml` or `json` |
+| `--conservative-ci` | — | off | Inflate CIs ~2.4×; scenario-dependent |
 
 For `--time-format iso`, the earliest timestamp is used as the origin, `x0`
 is reported in minutes from that origin, and the JSON output additionally

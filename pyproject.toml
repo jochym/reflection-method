@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reflection-method"
-version = "0.3.2"
+version = "0.3.3"
 description = "Eclipsing binary minimum finder using the reflection method"
 readme = "README.md"
 license = {text = "GPL-3.0-or-later"}

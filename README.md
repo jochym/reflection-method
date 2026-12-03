@@ -265,3 +265,8 @@ Optional:
 ## License
 
 GNU General Public License v3.0 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for API and behaviour changes since 0.2.0,
+including a migration checklist for dependent projects.

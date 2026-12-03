@@ -336,7 +336,7 @@ def plot_all(
     ...                fit_window_lo=fit_lo, fit_window_hi=fit_hi)
     >>> fig.savefig("output.png", dpi=150, bbox_inches="tight")
     """
-    fig = plt.figure(figsize=(10, 8))
+    fig = plt.figure(figsize=(10, 4.8))
     gs = fig.add_gridspec(2, 2, width_ratios=[0.62, 0.38], height_ratios=[0.5, 0.5])
     ax_main = fig.add_subplot(gs[:, 0])
     ax_sigma = fig.add_subplot(gs[0, 1])

@@ -146,7 +146,7 @@ REFLECTION_WRITE_DOCS=1 python -m pytest tests/test_docs_examples.py
 ### Results on real AAVSO data
 
 Eclipse minimum of **V500 Peg** (2026-08-08, 120 points) — `x0 = 94.86 ± 0.17 min`
-from start, i.e. `2026-08-08T22:14:01Z`:
+from start, i.e. `2026-08-08T22:14:03Z`:
 
 ![V500 Peg reflection-method diagnostics](examples/plots/V500_result.png)
 
@@ -203,7 +203,7 @@ reflection-method data.csv \
   "sigma_min": 0.0152,
   "n_points": 120,
   "n_bootstrap": 60,
-  "utc_time": "2026-08-08T22:14:01Z",
+  "utc_time": "2026-08-08T22:14:03Z",
   "utc_uncertainty_s": 9.0,
   "parameters": {...}
 }

@@ -49,7 +49,7 @@ A frozen, slotted dataclass returned by `find_minimum`. Its `to_dict(t0_utc=None
 | `x0_std` | `float` | Bootstrap standard error (sample std, ddof=1) |
 | `x0_lo` | `float` | 16th percentile of bootstrap distribution (lower 68% CI) |
 | `x0_hi` | `float` | 84th percentile of bootstrap distribution (upper 68% CI) |
-| `sigma_min` | `float` | Minimum residual standard deviation σ₂ |
+| `sigma_min` | `float` | Minimum residual standard deviation σ₂; weighted when `w` was supplied |
 | `n_points` | `int` | Number of data points used |
 | `n_bootstrap` | `int` | Number of bootstrap iterations performed |
 
@@ -80,12 +80,17 @@ as ordinary weighted least-squares rows.
 - **Raises**: `ValueError` on mismatched lengths, too few points, or fit
   failure.
 
-### `spline_variance(spl, x, y)`
+### `spline_variance(spl, x, y, w=None)`
 
-Mean squared residual `mean((y - spl(x))**2)` of a spline against data.
+Mean squared residual of a spline against data. With `w=None` this is
+`mean((y - spl(x))**2)`; with weights (convention `w = 1 / sigma`) it is
+`sum((w * r)**2) / sum(w**2)`, invariant to a global rescaling of the errors
+and equal to the unweighted mean for constant sigma.
 
-- **Parameters**: `spl` — fitted spline; `x`, `y` — evaluation arrays.
-- **Returns**: `float`.
+- **Parameters**: `spl` — fitted spline; `x`, `y` — evaluation arrays;
+  `w` — optional finite, positive weights `1 / sigma`.
+- **Returns**: `float`. Callers take the square root to obtain σ₂.
+- **Raises**: `ValueError` for a wrong weight shape or invalid weight values.
 
 ### `combine(x, y, x0, w=None)`
 

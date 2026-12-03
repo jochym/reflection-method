@@ -37,9 +37,12 @@ Given data points `{(x_i, y_i)}` for `i = 1...N` with optional weights `w_i`:
 
 3. **Objective Function:** Compute the residual standard deviation:
    ```
-   σ₂(x₀) = √[ Σ W_j (Y_j - S(X_j; x₀))² / (N_eff - dof) ]
+   σ₂(x₀)² = Σ_j (w_j · r_j)² / Σ_j w_j² ,   r_j = Y_j - S(X_j; x₀),   w_j = 1/σ_j
    ```
-   where `N_eff` is the number of combined points and `dof` accounts for spline degrees of freedom.
+   With `w=None` this reduces to the unweighted mean `Σ r_j² / N`. The
+   statistic is invariant to a global rescaling of the errors. No
+   degrees-of-freedom correction is applied: it would differ between the
+   original and reflected fits and make values at different `x₀` incomparable.
 
 4. **Optimization:** Find `x₀* = argmin σ₂(x₀)`. The function `σ₂(x₀)` is smooth and unimodal near the true minimum. We scan over a window around an initial guess, then refine the grid minimum with a local polynomial fit to the `σ₂` curve (Section 3.2).
 
@@ -68,7 +71,9 @@ This residual bootstrap preserves the noise structure while reflecting the uncer
 - **Knot placement:** Uniform in `x`, `n_inner = max(1, N / pts_per_knot)` interior knots.
 - **Degree:** Configurable (default `k=3`, cubic).
 - **Extrapolation:** `ext=3` — raises error outside knot range (prevents silent extrapolation).
-- **Weights:** Supported via `w` parameter (inverse variance weights).
+- **Weights:** Supported via `w` (`1 / sigma`, not `1 / sigma²`). They enter
+  both the spline fit and the σ₂ objective; non-finite or non-positive values
+  are rejected.
 - **Repeated abscissae:** kept as separate observations. The reflection method
   produces them whenever a reflected point lands exactly on another
   measurement (or on itself, when `x0` is a data point). `LSQUnivariateSpline`
@@ -118,6 +123,9 @@ uncertainty estimate reflects the actual production algorithm.
 - **Refinement:** Same local polynomial fit as the main scan
   (`parabola_window`).
 - **RNG:** NumPy PCG64 (`np.random.default_rng()`), seedable for reproducibility.
+- **Heteroscedastic data:** residuals are pooled from all points, so the
+  bootstrap implicitly assumes homoscedastic noise; with weights the CI is
+  approximate. A wild/scaled bootstrap is future work.
 
 ### 3.5 Time/Unit Handling
 

@@ -132,8 +132,18 @@ def fit_spline(
     raise ValueError("Failed to fit the spline — too few points.")
 
 
-def spline_variance(spl: LSQUnivariateSpline, x: np.ndarray, y: np.ndarray) -> float:
-    """Compute mean squared residual of spline fit.
+def spline_variance(
+    spl: LSQUnivariateSpline,
+    x: np.ndarray,
+    y: np.ndarray,
+    w: Optional[np.ndarray] = None,
+) -> float:
+    """Compute the (optionally weighted) mean squared residual of a fit.
+
+    With ``w=None`` this is ``mean((y - spl(x))**2)``. With weights the
+    result is ``sum((w * r)**2) / sum(w**2)`` for ``r = y - spl(x)``, using
+    the convention ``w = 1 / sigma``. This is invariant to a global rescaling
+    of the errors and reduces to the unweighted mean for constant sigma.
 
     Parameters
     ----------
@@ -143,13 +153,31 @@ def spline_variance(spl: LSQUnivariateSpline, x: np.ndarray, y: np.ndarray) -> f
         Abscissae at which to evaluate.
     y : np.ndarray
         Observed ordinates.
+    w : np.ndarray or None, optional
+        Weights ``1 / sigma``, same length as ``x`` and ``y``. Must be finite
+        and positive. Default None (equal weights).
 
     Returns
     -------
     float
-        Mean squared residual: ``mean((y - spl(x))**2)``.
+        Mean squared residual, weighted when ``w`` is given. Callers take the
+        square root to obtain σ₁/σ₂.
+
+    Raises
+    ------
+    ValueError
+        If ``w`` has the wrong shape or contains non-finite or non-positive
+        values.
     """
-    return float(np.mean((y - spl(x)) ** 2))
+    r = y - spl(x)
+    if w is None:
+        return float(np.mean(r ** 2))
+    w = np.asarray(w, dtype=float)
+    if w.shape != r.shape:
+        raise ValueError(f"w must have shape {r.shape}, got {w.shape}")
+    if not np.all(np.isfinite(w)) or np.any(w <= 0):
+        raise ValueError("w must be finite and positive (convention: w = 1/sigma)")
+    return float(np.sum((w * r) ** 2) / np.sum(w ** 2))
 
 
 def combine(
@@ -426,7 +454,7 @@ def find_x0(
     for i, x0 in enumerate(x0_grid):
         xs, ys, ws = combine(x, y, x0, w)
         spl_refit = fit_spline(xs, ys, 2 * pts_per_knot, degree, ws)
-        sigma2[i] = np.sqrt(spline_variance(spl_refit, xs, ys))
+        sigma2[i] = np.sqrt(spline_variance(spl_refit, xs, ys, ws))
 
     sigma2 = np.maximum(sigma2, 1e-6)
 
@@ -563,7 +591,7 @@ def bootstrap_x0(
         for i, x0 in enumerate(grid):
             xs, ys, ws = combine(x, y_boot, x0, w)
             sp = fit_spline(xs, ys, 2 * pts_per_knot, degree, ws)
-            sig[i] = np.sqrt(spline_variance(sp, xs, ys))
+            sig[i] = np.sqrt(spline_variance(sp, xs, ys, ws))
 
         sig = np.maximum(sig, 1e-6)
 

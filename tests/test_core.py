@@ -701,5 +701,28 @@ class TestRealisticData:
         assert abs(res_mag.x0 - res_flux.x0) < 0.5
 
 
+def test_find_minimum_forwards_x0_initial_guess():
+    """A failed auto initial guess (wing spline min) is fixable by x0_initial_guess.
+
+    Reproduces the realistic wing-minimum failure: auto spline argmin lands on
+    a wing and the narrow scan window misses the true minimum; supplying a good
+    initial guess recovers it (and is used for the main scan + bootstrap).
+    """
+    rng = np.random.default_rng(0)
+    duration = 120.0; min_time = 50.0
+    x = np.sort(rng.uniform(0.0, duration, 100))
+    # symmetric dip + noise + a slightly lower right wing to fool spline argmin
+    y = 1.0 - 0.5 * np.exp(-0.5 * ((x - min_time) / 8.0) ** 2)
+    y = y + rng.normal(0.0, 0.01, len(x))
+    sigma = np.full(len(x), 0.01); w = 1.0 / sigma
+
+    forced = find_minimum(
+        x, y, w=w, n_scan=150, n_bootstrap=60, n_scan_boot=80,
+        find_peak=False, rng=np.random.default_rng(7), x0_initial_guess=min_time,
+    )
+    assert abs(forced.x0 - min_time) < 0.5
+    assert forced.x0_lo <= min_time <= forced.x0_hi
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

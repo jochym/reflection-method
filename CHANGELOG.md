@@ -6,6 +6,13 @@ this stage: each breaking change is marked as such, with the replacement API.
 
 ## Unreleased
 
+- Added `x0_initial_guess` to `find_minimum` (forwarded to `find_x0`) and to
+  `bootstrap_x0` (per-iteration scan center). Default `None` keeps the coarse-
+  spline-argmin initial guess. **Note:** the initial guess is NOT the raw
+  smallest measured value; it is `argmin`/`argmax` of a coarse fitted spline.
+  A narrow `x0_window` scan around a wing-minimum guess can miss the true
+  minimum; supplying a good `x0_initial_guess` recovers it.
+
 - Removed the remaining exact float equality assertions from the tests; grid
   bounds, seeded reproducibility and CLI JSON values now use explicit
   tolerances.

@@ -482,6 +482,7 @@ def bootstrap_x0(
     find_peak: bool = False,
     parabola_window: float = 0.05,
     ci_calibration_factor: float = 1.0,
+    x0_initial_guess: Optional[float] = None,
 ) -> tuple[float, float, float] | tuple[float, float, float, np.ndarray]:
     """Estimate uncertainty of x0 via residual bootstrap.
 
@@ -535,6 +536,15 @@ def bootstrap_x0(
     return_samples : bool, optional
         If True, additionally return the raw bootstrap estimates ``x0_boot``
         (e.g. for plotting the bootstrap distribution). Default False.
+    x0_initial_guess : float or None, optional
+        If given, used as the per-iteration scan center instead of re-deriving
+        the minimum (or maximum) of a coarse spline on each bootstrap sample.
+        Must match the value passed to ``find_x0``. Default None.
+    x0_initial_guess : float or None, optional
+        Initial guess for the minimum. If None (default), a coarse spline fit
+        to the original data supplies it (spline argmin/argmax, not the raw
+        smallest measured value). When given, it is used for the main scan and
+        as the per-iteration scan center in the bootstrap. Default None.
     ci_calibration_factor : float, optional
         Factor to multiply the bootstrap standard error and CI bounds by.
         The bootstrap CIs are known to undercover (empirically ~30% vs 68%
@@ -602,11 +612,14 @@ def bootstrap_x0(
         spl_boot = fit_spline(x, y_boot, pts_per_knot, degree, w)
 
         # Coarse scan for this bootstrap sample
-        x_fine = np.linspace(xmin, xmax, 1001)
-        if find_peak:
-            center = float(x_fine[int(np.argmax(spl_boot(x_fine)))])
+        if x0_initial_guess is not None:
+            center = float(x0_initial_guess)
         else:
-            center = float(x_fine[int(np.argmin(spl_boot(x_fine)))])
+            x_fine = np.linspace(xmin, xmax, 1001)
+            if find_peak:
+                center = float(x_fine[int(np.argmax(spl_boot(x_fine)))])
+            else:
+                center = float(x_fine[int(np.argmin(spl_boot(x_fine)))])
         lo = max(xmin, center - window_width / 2)
         hi = min(xmax, center + window_width / 2)
 
@@ -709,6 +722,7 @@ def find_minimum(
     parabola_window: float = 0.05,
     return_scan: bool = False,
     ci_calibration_factor: float = 1.0,
+    x0_initial_guess: Optional[float] = None,
 ) -> MinimumResult | tuple[MinimumResult, np.ndarray] | tuple:
     """Full pipeline: find the light-curve minimum and its uncertainty.
 
@@ -817,6 +831,7 @@ def find_minimum(
         x, y, pts_per_knot, degree, w, n_scan, x0_window,
         find_peak=find_peak,
         parabola_window=parabola_window,
+        x0_initial_guess=x0_initial_guess,
     )
 
     # Initial spline for bootstrap
@@ -829,6 +844,7 @@ def find_minimum(
         find_peak=find_peak,
         parabola_window=parabola_window,
         ci_calibration_factor=ci_calibration_factor,
+        x0_initial_guess=x0_initial_guess,
     )
 
     sigma_min = float(np.min(sigma2))

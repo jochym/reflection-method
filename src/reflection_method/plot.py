@@ -392,14 +392,14 @@ def plot_all(
         ax_main.invert_yaxis()
 
     # --- Panel 2: σ₂ ---
-    # Relative to x0_opt to show precision, same x-limits as the histogram
+    # Relative to x0_opt to show precision. Show the full scan range so the
+    # σ₂ curve shape is visible; the histogram keeps ±3σ for bootstrap precision.
     x0_rel = x0_grid - x0_opt
     ax_sigma.plot(x0_rel, sigma2, 'o', label="σ₂(x₀)", color="mediumseagreen", markersize=3, alpha=0.7, linewidth=0)
     ax_sigma.axvline(0, color="red", linewidth=1.5)
 
-    # Fit curve drawn over the full visible range (±3σ) for a smooth curve
-    xlim_lo, xlim_hi = -3 * x0_std, 3 * x0_std
-    xs_fit_rel = np.linspace(xlim_lo, xlim_hi, 300)
+    # Fit curve drawn over the full scan range for a smooth curve
+    xs_fit_rel = np.linspace(x0_rel[0], x0_rel[-1], 300)
     ax_sigma.plot(xs_fit_rel, spl_sigma(xs_fit_rel + x0_opt), label="polynomial fit to σ₂", color="darkgreen", linestyle="-", linewidth=1.5)
 
     # Mark the fit window bounds with subtle vertical lines
@@ -407,12 +407,11 @@ def plot_all(
         ax_sigma.axvline(fit_window_lo - x0_opt, color="darkgreen", linestyle=":", linewidth=0.8, alpha=0.5)
         ax_sigma.axvline(fit_window_hi - x0_opt, color="darkgreen", linestyle=":", linewidth=0.8, alpha=0.5)
 
-    # Same x-limits as the histogram (±3σ)
-    ax_sigma.set_xlim(xlim_lo, xlim_hi)
-    # Y-limits from the points visible within the ±3σ window
-    in_view = np.abs(x0_rel) <= 3 * x0_std
-    sigma_min = float(sigma2[in_view].min())
-    sigma_max = float(sigma2[in_view].max())
+    # X-limits: full scan range
+    ax_sigma.set_xlim(x0_rel[0], x0_rel[-1])
+    # Y-limits from the full scan range with 10% padding
+    sigma_min = float(sigma2.min())
+    sigma_max = float(sigma2.max())
     y_pad = 0.1 * (sigma_max - sigma_min) if sigma_max > sigma_min else 0.01
     ax_sigma.set_ylim(sigma_min - y_pad, sigma_max + y_pad)
 

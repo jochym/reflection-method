@@ -39,7 +39,7 @@ from reflection_method import plot_all, plot_scan, plot_original_spline
 
 ## `MinimumResult`
 
-A `typing.NamedTuple` returned by `find_minimum`.
+A frozen, slotted dataclass returned by `find_minimum`. Its `to_dict(t0_utc=None, time_format="iso")` method produces the JSON-serializable report used by the CLI, including `utc_time` when the minimum can be expressed as a UTC time.
 
 | Field | Type | Description |
 |-------|------|-------------|

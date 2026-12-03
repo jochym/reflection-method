@@ -278,7 +278,7 @@ class TestFindMinimum:
     def test_minimum_result_immutable(self):
         x, y = make_synthetic_eclipsing(100, seed=15)
         result = find_minimum(x, y, n_bootstrap=10, n_scan_boot=40, rng=np.random.default_rng(1))
-        # NamedTuple is immutable
+        # The result dataclass is frozen
         with pytest.raises(AttributeError):
             result.x0 = 999
 

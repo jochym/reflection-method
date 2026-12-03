@@ -211,5 +211,20 @@ V500_Peg,2026-08-08T20:02:00,12.6,0.01"""
         os.unlink(temp_path)
 
 
+def test_result_to_dict_jd():
+    """The result converts a JD minimum to UTC without CLI involvement."""
+    from reflection_method.result import MinimumResult
+
+    result = MinimumResult(
+        x0=2451545.0, x0_std=0.001, x0_lo=2451544.999, x0_hi=2451545.001,
+        sigma_min=0.01, n_points=10, n_bootstrap=5,
+    )
+    data = result.to_dict(time_format="jd")
+
+    assert data["utc_time"] == "2000-01-01T12:00:00Z"
+    assert data["utc_uncertainty_s"] == pytest.approx(86.4)
+    assert data["n_points"] == 10
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

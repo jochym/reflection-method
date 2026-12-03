@@ -339,10 +339,6 @@ numbers) as `examples/plots/validation_summary.png` + `.json` measuring:
 - **CI coverage**: how often the true minimum falls within the reported 68% CI
 - **RMSE**: root-mean-square error
 
-The calibration view compares measured distribution parameters (mu_err, sigma_err)
-against aggregated reported accuracy (mean reported std, std of reported std);
-that **per-trial reported std does not correlate with per-trial error** is a good
-sign. Outliers are not filtered.
 
 Current results (measured, not invented) show the bootstrap CIs **undercover**:
 on a known-truth synthetic curve the 68% CI contains the truth ~48% of the time

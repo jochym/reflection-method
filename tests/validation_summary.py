@@ -159,36 +159,45 @@ def main():
     ideal_errs, ideal_rv, ideal = run_trials(sample_ideal, seed=12345)
     real_errs, real_rv, real = run_trials(sample_realistic, seed=12345)
 
-    fig, axes = plt.subplots(2, 3, figsize=(17, 10))
+    fig, axes = plt.subplots(1, 3, figsize=(17, 5))
     fig.suptitle("Reflection method - bootstrap calibration on realistic synthetic data",
                  fontsize=13)
 
-    # (0,0) REAL error histogram, ideal sampling
-    ax = axes[0, 0]
-    mu = float(np.mean(ideal_errs)); sd = float(np.std(ideal_errs, ddof=1)) if len(ideal_errs) > 1 else 0.0
-    lo = mu - 3 * sd; hi = mu + 3 * sd
-    in_view = ideal_errs[(ideal_errs >= lo) & (ideal_errs <= hi)]
-    ax.hist(in_view, bins=np.linspace(lo, hi, 21), alpha=0.75, color="green", edgecolor="black", density=True)
-    ax.axvline(0, color="black", linestyle="--", alpha=0.7)
-    ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
-    ax.set_xlim(lo, hi)
-    ax.set_title("Error (x0_est - true) - uniform, constant noise, no gaps; range = mean +/- 3 sigma")
-    ax.set_xlabel("Error [min]"); ax.set_ylabel("Density"); ax.grid(alpha=0.3); ax.legend()
+    # (0,0)/(0,1) error histograms with reported-accuracy band
+    def hist_panel(ax, errs, color, title, mean_reported_std, std_of_reported_std):
+        errs = np.asarray(errs, float)
+        mu = float(np.mean(errs)); sd = float(np.std(errs, ddof=1)) if len(errs) > 1 else 0.0
+        lo = mu - 3 * sd; hi = mu + 3 * sd
+        in_view = errs[(errs >= lo) & (errs <= hi)]
+        ax.hist(in_view, bins=np.linspace(lo, hi, 21), alpha=0.75, color=color,
+                edgecolor="black", density=True)
+        m = float(mean_reported_std)
+        sm = float(std_of_reported_std or 0.0)
+        # shaded band: actual error range vs reported accuracy, mean +/- mean reported sigma
+        ax.axvspan(mu - m, mu + m, alpha=0.12, color=color,
+                   label=f"+/-mean reported sigma={m:.3g}")
+        ax.axvline(mu - m, color=color, linestyle=":", linewidth=1.2)
+        ax.axvline(mu + m, color=color, linestyle=":", linewidth=1.2)
+        # range of the reported accuracy itself, across trials
+        if sm > 0:
+            ax.axvspan(mu - m - sm, mu - m + sm, alpha=0.06, color="purple")
+            ax.axvspan(mu + m - sm, mu + m + sm, alpha=0.06, color="purple",
+                       label=f"+/-std of reported sigma={sm:.3g}")
+        ax.axvline(0, color="black", linestyle="--", alpha=0.7)
+        ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
+        ax.set_xlim(lo, hi)
+        ax.set_title(title + "; range = mean +/- 3 sigma")
+        ax.set_xlabel("Error [min]"); ax.set_ylabel("Density"); ax.grid(alpha=0.3); ax.legend(fontsize=8)
 
-    # (0,1) REAL error histogram, realistic sampling
-    ax = axes[0, 1]
-    mu = float(np.mean(real_errs)); sd = float(np.std(real_errs, ddof=1)) if len(real_errs) > 1 else 0.0
-    lo = mu - 3 * sd; hi = mu + 3 * sd
-    in_view = real_errs[(real_errs >= lo) & (real_errs <= hi)]
-    ax.hist(in_view, bins=np.linspace(lo, hi, 21), alpha=0.75, color="orange", edgecolor="black", density=True)
-    ax.axvline(0, color="black", linestyle="--", alpha=0.7)
-    ax.axvline(mu, color="red", linestyle="-", linewidth=2, label=f"mean={mu:.3g}")
-    ax.set_xlim(lo, hi)
-    ax.set_title("Error (x0_est - true) - non-uniform + per-point error + gaps; range = mean +/- 3 sigma")
-    ax.set_xlabel("Error [min]"); ax.set_ylabel("Density"); ax.grid(alpha=0.3); ax.legend()
+    hist_panel(axes[0], ideal_errs, "green",
+               "Error (x0_est - true) - uniform, constant noise, no gaps",
+               ideal["mean_reported_std"], ideal["std_of_reported_std"])
+    hist_panel(axes[1], real_errs, "orange",
+               "Error (x0_est - true) - non-uniform + per-point error + gaps",
+               real["mean_reported_std"], real["std_of_reported_std"])
 
     # (0,2) measured metrics
-    ax = axes[0, 2]
+    ax = axes[2]
     ax.axis("off")
     lines = ["Measured from real find_minimum outputs", ""]
     for name, m in [("uniform/no-gap", ideal), ("realistic", real)]:
@@ -203,39 +212,6 @@ def main():
     ax.text(0.02, 0.98, "\n".join(lines), va="top", ha="left",
             family="monospace", fontsize=9, transform=ax.transAxes)
     ax.set_title("Measured calibration metrics")
-
-    # calibration scatter: reported std vs actual |error| (no outlier filtering)
-    def calibration(ax, rv, title, color):
-        if len(rv):
-            reported = rv[:, 0]
-            actual = rv[:, 1]
-            ax.scatter(reported, actual, s=18, alpha=0.6, color=color, label="trials")
-            limx = max(sigma_cap(reported, 3.0), 1e-9)
-            limy = max(sigma_cap(actual, 3.0), 1e-9)
-            diag = min(limx, limy)
-            ax.plot([0, diag], [0, diag], "k--", alpha=0.7, label="y = x (calibrated)")
-            ax.set_xlim(0, limx); ax.set_ylim(0, limy)
-        ax.set_title(title + "\n(no correlation here is good; per-trial std doesn't predict per-trial error)")
-        ax.set_xlabel("reported x0_std [min]"); ax.set_ylabel("|x0_est - true| [min]")
-        ax.grid(alpha=0.3); ax.legend(fontsize=8)
-
-    # (1,0) calibration, ideal
-    calibration(axes[1, 0], ideal_rv, "Calibration - uniform, constant noise, no gaps", "green")
-    # (1,1) calibration, realistic
-    calibration(axes[1, 1], real_rv, "Calibration - non-uniform + per-point error + gaps", "steelblue")
-
-    # (1,2) compare measured distribution params vs aggregated reported accuracy
-    ax = axes[1, 2]
-    labels = ["mu_err", "sigma_err", "mean reported sigma", "std of reported sigma"]
-    regimes = [("uniform/no-gap", ideal), ("realistic", real)]
-    vals = np.array([[m["bias"], m["empirical_std"], m["mean_reported_std"], m["std_of_reported_std"]]
-                     for _, m in regimes], dtype=float)
-    xpos = np.arange(len(labels)); width = 0.38
-    ax.bar(xpos - width/2, vals[0], width, label=regimes[0][0], color="green", alpha=0.75, edgecolor="black")
-    ax.bar(xpos + width/2, vals[1], width, label=regimes[1][0], color="orange", alpha=0.75, edgecolor="black")
-    ax.set_xticks(xpos); ax.set_xticklabels(labels, fontsize=8)
-    ax.set_ylabel("[min]"); ax.legend(fontsize=8); ax.grid(alpha=0.3, axis="y")
-    ax.set_title("Actual distribution vs reported accuracy\n(mu_err~0, sigma_err ~ mean reported sigma, stable reported sigma = good)")
 
     plt.tight_layout(rect=(0, 0, 1, 0.97))
 

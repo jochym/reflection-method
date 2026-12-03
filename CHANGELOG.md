@@ -84,8 +84,9 @@ ill-conditioned fit.
 
 `bootstrap_x0` now selects its resampling scheme from the presence of weights:
 
-- `w=None`: pooled residual resampling, bit-for-bit identical to 0.2.0 (locked
-  by a regression test). Published unweighted results stay reproducible.
+- `w=None`: pooled residual resampling, unchanged from 0.2.0 apart from
+  last-bit floating-point rounding (locked by a cross-platform regression
+  test). Published unweighted results stay reproducible.
 - `w` supplied: wild bootstrap, `y_boot_i = spl1(x_i) + r_i * v_i` with `v_i`
   a random ±1 sign. Each point keeps its own residual magnitude instead of
   drawing from a shared pool.

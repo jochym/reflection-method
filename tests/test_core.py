@@ -276,7 +276,7 @@ class TestBootstrapX0:
         assert x0_lo <= 0.5 <= x0_hi
 
     def test_pooled_bootstrap_without_weights_is_unchanged(self):
-        """The w=None path must reproduce published results bit-for-bit."""
+        """The w=None path must reproduce published results across platforms."""
         x, y = make_synthetic_eclipsing(200, seed=12, noise=0.005)
         x0_opt, _, _ = find_x0(x, y, n_scan=200)
         spl1 = fit_spline(x, y, pts_per_knot=10, degree=3)
@@ -292,7 +292,9 @@ class TestBootstrapX0:
             0.5005586577456372, 0.500966976754922, 0.5014046144286959,
             0.4998608663488505,
         ])
-        np.testing.assert_array_equal(samples, expected)
+        # Last-bit rounding differs between Python/NumPy builds; 1e-12 is far
+        # below the precision of any reported timing.
+        np.testing.assert_allclose(samples, expected, rtol=0, atol=1e-12)
 
     def test_wild_bootstrap_reproducible_with_seed(self):
         x, y = make_synthetic_eclipsing(200, seed=18, noise=0.005)

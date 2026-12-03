@@ -385,7 +385,7 @@ def plot_all(
         ax_main.set_xlabel(f"{xlabel} [{x_unit}]" if x_unit else xlabel)
     ax_main.set_ylabel(ylabel)
     ax_main.set_title(f"Reflected light curve; {x0_label}")
-    ax_main.legend(loc="lower left", fontsize=8, framealpha=0.7)
+    ax_main.legend(loc="upper center", fontsize=8, framealpha=0.7)
     ax_main.grid(True, alpha=0.3)
 
     if invert_y:

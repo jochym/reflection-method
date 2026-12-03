@@ -46,7 +46,8 @@ The algorithm therefore:
    (a parabola when fewer points are available). This is more stable than
    interpolating the σ₂ curve with a spline, which can produce spurious
    minima when the curve is flat near the minimum.
-5. Quantifies the uncertainty with a **bootstrap**: residuals are resampled,
+5. Quantifies the uncertainty with a **bootstrap**: residuals are resampled
+   (per-point with a random sign when weights are supplied, otherwise pooled),
    the whole search is repeated, and the spread of the resulting `x₀`
    estimates gives the standard error and a 68% confidence interval.
 

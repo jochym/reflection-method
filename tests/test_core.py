@@ -275,6 +275,59 @@ class TestBootstrapX0:
         assert x0_lo < x0_hi
         assert x0_lo <= 0.5 <= x0_hi
 
+    def test_pooled_bootstrap_without_weights_is_unchanged(self):
+        """The w=None path must reproduce published results bit-for-bit."""
+        x, y = make_synthetic_eclipsing(200, seed=12, noise=0.005)
+        x0_opt, _, _ = find_x0(x, y, n_scan=200)
+        spl1 = fit_spline(x, y, pts_per_knot=10, degree=3)
+
+        *_, samples = bootstrap_x0(
+            x, y, x0_opt, spl1, 10, 3, None, 10, 50, 0.1,
+            np.random.default_rng(42), True,
+        )
+
+        expected = np.array([
+            0.500004359149976, 0.49934147349722463, 0.5009793380751649,
+            0.5006142919414379, 0.4997494421716138, 0.5008801865236365,
+            0.5005586577456372, 0.500966976754922, 0.5014046144286959,
+            0.4998608663488505,
+        ])
+        np.testing.assert_array_equal(samples, expected)
+
+    def test_wild_bootstrap_reproducible_with_seed(self):
+        x, y = make_synthetic_eclipsing(200, seed=18, noise=0.005)
+        x0_opt, _, _ = find_x0(x, y, n_scan=200)
+        spl1 = fit_spline(x, y, pts_per_knot=10, degree=3)
+        w = np.full_like(x, 100.0)
+
+        *_, first = bootstrap_x0(
+            x, y, x0_opt, spl1, 10, 3, w, 10, 50, 0.1,
+            np.random.default_rng(7), True,
+        )
+        *_, second = bootstrap_x0(
+            x, y, x0_opt, spl1, 10, 3, w, 10, 50, 0.1,
+            np.random.default_rng(7), True,
+        )
+
+        np.testing.assert_array_equal(first, second)
+
+    def test_wild_bootstrap_ci_tracks_error_profile(self):
+        """Smaller errors around the minimum must narrow the CI."""
+        stds = []
+        for sigma_min in (0.002, 0.02):
+            rng = np.random.default_rng(1)
+            x = np.sort(rng.uniform(0, 1, 400))
+            y = 1 - 0.5 * np.exp(-((x - 0.5) ** 2) / (2 * 0.08 ** 2))
+            err = np.where(np.abs(x - 0.5) < 0.06, sigma_min, 0.02)
+            y = y + rng.normal(0, err)
+            result = find_minimum(
+                x, y, w=1 / err, n_scan=200, n_bootstrap=40,
+                rng=np.random.default_rng(5),
+            )
+            stds.append(result.x0_std)
+
+        assert stds[0] < stds[1]
+
     def test_bootstrap_reproducible_with_seed(self):
         x, y = make_synthetic_eclipsing(300, seed=13, noise=0.005)
         x0_opt, _, _ = find_x0(x, y, pts_per_knot=10, degree=3, n_scan=200)

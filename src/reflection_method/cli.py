@@ -42,7 +42,7 @@ except ImportError:
 @click.option("-p", "--plot", type=click.Path(path_type=Path), default=None, help="Save plot to file (requires [plot] extra)")
 @click.option("-F", "--plot-format", type=click.Choice(["png", "pdf", "svg"]), default="png", help="Plot format")
 @click.option("--format", type=click.Choice(["yaml", "json"]), default="yaml", help="Output format: yaml (default, human-readable) or json (machine-readable)")
-@click.option("--conservative-ci", is_flag=True, default=False, help="Use conservative CI (2.4x inflation) to compensate for bootstrap undercoverage")
+@click.option("--conservative-ci", is_flag=True, default=False, help="Inflate CIs ~2.4x to compensate for known bootstrap undercoverage; factor is scenario-dependent (see validation_summary.json)")
 def find(
     input_file: Path,
     x_col: str,

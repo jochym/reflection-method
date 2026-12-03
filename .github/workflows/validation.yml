@@ -28,11 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[plot,cli]" pytest matplotlib
       
-      - name: Run validation benchmark
-        run: |
-          python -m pytest tests/test_validation.py -v -s --tb=short
-      
-      - name: Generate validation summary plot
+      - name: Run validation benchmark and generate summary
         run: |
           python tests/validation_summary.py
       

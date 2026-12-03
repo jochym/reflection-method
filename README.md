@@ -325,22 +325,34 @@ Optional:
 ## Validation & Benchmarking
 
 The algorithm is continuously validated against realistic synthetic data via
-[`tests/test_validation.py`](tests/test_validation.py). This diagnostic test
-measures:
+[`tests/validation_summary.py`](tests/validation_summary.py). On one
+known-truth synthetic curve, many trials are run with realistic measurement
+issues (non-uniform time sampling, per-point measurement error, missing
+segments). The script produces **real bootstrap outputs** (no invented
+numbers) as `examples/plots/validation_summary.png` + `.json` measuring:
 
-- **CI coverage**: How often the true minimum falls within the reported 68% CI
-- **Calibration ratio**: Empirical error std vs reported bootstrap std
-- **Bias**: Systematic offset from true minimum across asymmetry levels
+- **Bias**: mean error `x0_est - x0_true`
+- **Empirical std**: actual scatter of the estimated minimum across trials
+- **Calibration ratio**: empirical std vs mean reported bootstrap std (1.0 = calibrated)
+- **CI coverage**: how often the true minimum falls within the reported 68% CI
+- **RMSE**: root-mean-square error
 
-Current results show the bootstrap CIs are conservative (undercovering at ~30%
-vs nominal 68%) with reported uncertainties ~2× too small. This is a known
-limitation of the residual bootstrap for this problem.
+Current results (measured, not invented) show the bootstrap CIs **undercover**:
+on a known-truth synthetic curve the 68% CI contains the truth ~48% of the time
+with uniform sampling and ~21% under realistic conditions (non-uniform sampling,
+per-point error, gaps); reported uncertainties are 2-7x smaller than the actual
+scatter. This is a known limitation of the residual bootstrap. A `--conservative-ci`
+flag inflates CIs ~2.4x as a pragmatic heuristic; the correct factor is
+scenario-dependent (see the generated `validation_summary.json`).
+
+Concentration around the minimum is **not** the tested issue; the realistic
+variations are non-uniform time sampling, per-point measurement error, and
+missing segments.
 
 Run the validation locally:
 
 ```bash
-python -m pytest tests/test_validation.py -v -s
-python tests/validation_summary.py  # generates examples/plots/validation_summary.png
+python tests/validation_summary.py  # generates examples/plots/validation_summary.png + .json
 ```
 
 ![Validation summary](https://raw.githubusercontent.com/jochym/reflection-method/main/examples/plots/validation_summary.png)

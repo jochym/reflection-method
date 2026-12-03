@@ -538,8 +538,9 @@ def bootstrap_x0(
     ci_calibration_factor : float, optional
         Factor to multiply the bootstrap standard error and CI bounds by.
         The bootstrap CIs are known to undercover (empirically ~30% vs 68%
-        nominal). Setting this to ~2.4 (empirically measured calibration
-        factor) inflates the CIs to achieve closer to nominal coverage.
+        nominal). The right factor is scenario-dependent (see
+        ``examples/plots/validation_summary.json``); ~2.4 is a pragmatic
+        starting heuristic, NOT a guarantee of nominal coverage.
         Default 1.0 (no correction).
 
     Returns
@@ -563,8 +564,9 @@ def bootstrap_x0(
 
     The bootstrap CIs are known to undercover (empirically ~30% vs 68%
     nominal for realistic data with concentrated sampling and heteroscedastic
-    errors). Use ``ci_calibration_factor`` ~2.4 to inflate the CIs toward
-    nominal coverage. This is an empirical correction, not a theoretical fix.
+    errors). Use ``ci_calibration_factor`` to inflate the CIs; the needed
+    factor is scenario-dependent (~2.4 on uniform synthetic data, larger on
+    realistic data). This is an empirical correction, not a theoretical fix.
 
     The per-iteration scan uses a coarser grid (``n_scan_boot``) and the same
     window fraction ``x0_window``. The initial guess for each bootstrap
@@ -761,8 +763,9 @@ def find_minimum(
     ci_calibration_factor : float, optional
         Factor to multiply the bootstrap standard error and CI bounds by.
         The bootstrap CIs are known to undercover (empirically ~30% vs 68%
-        nominal). Setting this to ~2.4 (empirically measured calibration
-        factor) inflates the CIs to achieve closer to nominal coverage.
+        nominal). The right factor is scenario-dependent (see
+        ``examples/plots/validation_summary.json``); ~2.4 is a pragmatic
+        starting heuristic, NOT a guarantee of nominal coverage.
         Default 1.0 (no correction).
 
     Returns

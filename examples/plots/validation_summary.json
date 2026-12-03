@@ -1,0 +1,24 @@
+{
+  "uniform_no_gap": {
+    "n_trials": 80,
+    "bias": 0.04518263386694379,
+    "empirical_std": 0.23885602591376207,
+    "mean_reported_std": 0.10320505977817282,
+    "median_reported_std": 0.10278237066252885,
+    "calibration_ratio": 2.3143829035820054,
+    "ci_coverage": 0.475,
+    "nominal_ci": 0.68,
+    "rmse": 0.24162060964356627
+  },
+  "realistic": {
+    "n_trials": 80,
+    "bias": 0.3223865606840316,
+    "empirical_std": 7.347182289140679,
+    "mean_reported_std": 1.097458113754516,
+    "median_reported_std": 0.2757576326312219,
+    "calibration_ratio": 6.694726839282476,
+    "ci_coverage": 0.2125,
+    "nominal_ci": 0.68,
+    "rmse": 7.308232145293339
+  }
+}

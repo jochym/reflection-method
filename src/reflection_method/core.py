@@ -503,7 +503,8 @@ def bootstrap_x0(
     degree : int
         Spline degree.
     w : np.ndarray or None
-        Weights (same as passed to ``find_x0``).
+        Weights (same as passed to ``find_x0``). When given, the bootstrap
+        switches from pooled to wild residual resampling.
     n_bootstrap : int, optional
         Number of bootstrap iterations. Default 60. Use larger values (100-200)
         for more precise confidence intervals.
@@ -543,10 +544,12 @@ def bootstrap_x0(
 
     Notes
     -----
-    The bootstrap uses **residual resampling**: residuals from the initial
-    spline fit are resampled with replacement and added back to the fitted
-    values. This preserves the noise structure while generating new samples
-    under the null hypothesis that the spline model is correct.
+    With ``w=None`` the bootstrap pools residuals: they are resampled with
+    replacement and added back to the fitted values. With weights, a **wild
+    bootstrap** is used instead: each point keeps its own residual, multiplied
+    by a random sign. This avoids attaching a noisy point's residual to a
+    precise one. Both variants preserve the fitted model under the null
+    hypothesis; only the weighted path needs per-point error information.
 
     The per-iteration scan uses a coarser grid (``n_scan_boot``) and the same
     window fraction ``x0_window``. The initial guess for each bootstrap
@@ -573,7 +576,12 @@ def bootstrap_x0(
     window_width = x0_window * (xmax - xmin)
 
     for k in range(n_bootstrap):
-        y_boot = spl1(x) + residuals[rng.integers(0, n, n)]
+        if w is None:
+            y_boot = spl1(x) + residuals[rng.integers(0, n, n)]
+        else:
+            # Wild bootstrap: each point keeps its own residual magnitude.
+            signs = rng.integers(0, 2, n) * 2 - 1
+            y_boot = spl1(x) + residuals * signs
         spl_boot = fit_spline(x, y_boot, pts_per_knot, degree, w)
 
         # Coarse scan for this bootstrap sample

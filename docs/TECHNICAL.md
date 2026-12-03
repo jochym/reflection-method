@@ -53,7 +53,10 @@ To estimate the uncertainty of `x₀*`:
 1. Fit initial spline `S₁(x)` to original data (without reflection).
 2. Compute residuals `r_i = y_i - S₁(x_i)`.
 3. For `b = 1...B` bootstrap iterations:
-   - Generate bootstrap sample: `y_i^(b) = S₁(x_i) + r_{π(i)}` where `π` is a random permutation.
+   - Generate bootstrap sample: without weights, `y_i^(b) = S₁(x_i) + r_{π(i)}`
+     where `π(i)` is drawn with replacement from all residuals; with weights,
+     `y_i^(b) = S₁(x_i) + r_i · v_i` where `v_i` is a random ±1 sign (wild
+     bootstrap), so each point keeps its own residual magnitude.
    - Run full reflection-method scan on `{(x_i, y_i^(b))}` to obtain `x₀^(b)`.
 4. The bootstrap distribution `{x₀^(b)}` provides:
    - Standard error: `σ(x₀) = std({x₀^(b)})`
@@ -118,14 +121,15 @@ uncertainty estimate reflects the actual production algorithm.
 ### 3.4 Bootstrap Details
 
 - **Residuals:** From initial spline fit (not the reflected fit).
-- **Resampling:** With replacement from residuals.
+- **Resampling:** Pooled residuals with replacement when `w=None`; wild signs
+  on each point's own residual when weights are given.
 - **Per-iteration scan:** Coarser grid (`n_scan_boot`, default 80) for speed.
 - **Refinement:** Same local polynomial fit as the main scan
   (`parabola_window`).
 - **RNG:** NumPy PCG64 (`np.random.default_rng()`), seedable for reproducibility.
-- **Heteroscedastic data:** residuals are pooled from all points, so the
-  bootstrap implicitly assumes homoscedastic noise; with weights the CI is
-  approximate. A wild/scaled bootstrap is future work.
+- **Heteroscedastic data:** with weights the wild bootstrap keeps each
+  point's residual at its own magnitude; the pooled variant used without
+  weights assumes homoscedastic noise.
 
 ### 3.5 Time/Unit Handling
 

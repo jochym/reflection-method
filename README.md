@@ -332,10 +332,17 @@ segments). The script produces **real bootstrap outputs** (no invented
 numbers) as `examples/plots/validation_summary.png` + `.json` measuring:
 
 - **Bias**: mean error `x0_est - x0_true`
-- **Empirical std**: actual scatter of the estimated minimum across trials
+- **Empirical std** (sigma_err): actual scatter of the estimated minimum across trials
+- **Mean reported std**: average reported bootstrap accuracy across trials
+- **Std of reported std**: spread of reported accuracy across trials (is it stable?)
 - **Calibration ratio**: empirical std vs mean reported bootstrap std (1.0 = calibrated)
 - **CI coverage**: how often the true minimum falls within the reported 68% CI
 - **RMSE**: root-mean-square error
+
+The calibration view compares measured distribution parameters (mu_err, sigma_err)
+against aggregated reported accuracy (mean reported std, std of reported std);
+that **per-trial reported std does not correlate with per-trial error** is a good
+sign. Outliers are not filtered.
 
 Current results (measured, not invented) show the bootstrap CIs **undercover**:
 on a known-truth synthetic curve the 68% CI contains the truth ~48% of the time

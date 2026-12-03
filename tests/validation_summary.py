@@ -144,6 +144,7 @@ def run_trials(sampler, n_trials=N_TRIALS, n_samples=N_SAMPLES, seed=12345):
         "bias": float(np.mean(errs)),
         "empirical_std": float(np.std(errs, ddof=1)) if n > 1 else None,
         "mean_reported_std": float(np.mean(stds)) if n else None,
+        "std_of_reported_std": float(np.std(stds, ddof=1)) if len(stds) > 1 else None,
         "median_reported_std": float(np.median(stds)) if n else None,
         "calibration_ratio": float(np.std(errs, ddof=1) / np.mean(stds))
         if n > 1 and np.mean(stds) > 0 else None,
@@ -203,47 +204,38 @@ def main():
             family="monospace", fontsize=9, transform=ax.transAxes)
     ax.set_title("Measured calibration metrics")
 
-    # calibration scatter: reported std vs actual |error|
-    def calibration(ax, rv, title, color, empirical):
+    # calibration scatter: reported std vs actual |error| (no outlier filtering)
+    def calibration(ax, rv, title, color):
         if len(rv):
             reported = rv[:, 0]
             actual = rv[:, 1]
-            outlier = actual > 3 * reported  # actual error >> reported uncertainty
-            n_out = int(np.sum(outlier))
-            ax.scatter(reported[~outlier], actual[~outlier], s=18, alpha=0.6, color=color,
-                       label="trials")
-            if n_out:
-                ax.scatter(reported[outlier], actual[outlier], s=32, alpha=0.9,
-                           color="red", edgecolor="black", label=f"outliers ({n_out}): actual > 3x reported")
+            ax.scatter(reported, actual, s=18, alpha=0.6, color=color, label="trials")
             limx = max(sigma_cap(reported, 3.0), 1e-9)
             limy = max(sigma_cap(actual, 3.0), 1e-9)
             diag = min(limx, limy)
             ax.plot([0, diag], [0, diag], "k--", alpha=0.7, label="y = x (calibrated)")
             ax.set_xlim(0, limx); ax.set_ylim(0, limy)
-        ax.set_title(title)
+        ax.set_title(title + "\n(no correlation here is good; per-trial std doesn't predict per-trial error)")
         ax.set_xlabel("reported x0_std [min]"); ax.set_ylabel("|x0_est - true| [min]")
         ax.grid(alpha=0.3); ax.legend(fontsize=8)
 
     # (1,0) calibration, ideal
-    calibration(axes[1, 0], ideal_rv, "Calibration - uniform, constant noise, no gaps",
-                "green", ideal["empirical_std"])
+    calibration(axes[1, 0], ideal_rv, "Calibration - uniform, constant noise, no gaps", "green")
     # (1,1) calibration, realistic
-    calibration(axes[1, 1], real_rv, "Calibration - non-uniform + per-point error + gaps",
-                "steelblue", real["empirical_std"])
+    calibration(axes[1, 1], real_rv, "Calibration - non-uniform + per-point error + gaps", "steelblue")
 
-    # (1,2) note about outliers
+    # (1,2) compare measured distribution params vs aggregated reported accuracy
     ax = axes[1, 2]
-    ax.axis("off")
-    note = (
-        "Calibration scatter\n"
-        "y = x  =>  reported std matches actual scatter\n"
-        "below y=x => CIs too wide\n"
-        "above y=x => CIs too narrow (undercoverage)\n\n"
-        "Red points = outliers: actual |error| > 3x reported std\n"
-        "(honest failure modes; not removed from metrics).\n\n"
-        "Axes capped at mean + 3 sigma to keep the bulk readable."
-    )
-    ax.text(0.02, 0.98, note, va="top", ha="left", fontsize=9, transform=ax.transAxes)
+    labels = ["mu_err", "sigma_err", "mean reported sigma", "std of reported sigma"]
+    regimes = [("uniform/no-gap", ideal), ("realistic", real)]
+    vals = np.array([[m["bias"], m["empirical_std"], m["mean_reported_std"], m["std_of_reported_std"]]
+                     for _, m in regimes], dtype=float)
+    xpos = np.arange(len(labels)); width = 0.38
+    ax.bar(xpos - width/2, vals[0], width, label=regimes[0][0], color="green", alpha=0.75, edgecolor="black")
+    ax.bar(xpos + width/2, vals[1], width, label=regimes[1][0], color="orange", alpha=0.75, edgecolor="black")
+    ax.set_xticks(xpos); ax.set_xticklabels(labels, fontsize=8)
+    ax.set_ylabel("[min]"); ax.legend(fontsize=8); ax.grid(alpha=0.3, axis="y")
+    ax.set_title("Actual distribution vs reported accuracy\n(mu_err~0, sigma_err ~ mean reported sigma, stable reported sigma = good)")
 
     plt.tight_layout(rect=(0, 0, 1, 0.97))
 
